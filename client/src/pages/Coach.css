@@ -1,0 +1,114 @@
+.coach-container {
+  padding: 2rem;
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 80px - 4rem);
+}
+
+.coach-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.coach-header h1 {
+  margin: 0;
+  font-size: 2.5rem;
+  background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.coach-description {
+  margin-bottom: 2rem;
+  color: var(--text-secondary);
+  background: rgba(67, 97, 238, 0.1);
+  padding: 1.5rem;
+  border-radius: 12px;
+  border: 1px solid rgba(67, 97, 238, 0.2);
+}
+
+.coach-description ul {
+  margin-top: 1rem;
+  padding-left: 1.5rem;
+}
+
+.coach-description li {
+  margin-bottom: 0.5rem;
+}
+
+.chat-interface-placeholder {
+  flex: 1;
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.chat-messages {
+  flex: 1;
+  padding: 2rem;
+  overflow-y: auto;
+}
+
+.message {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.ai-message .avatar {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  color: white;
+}
+
+.ai-message .bubble {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1rem 1.5rem;
+  border-radius: 0 16px 16px 16px;
+  color: var(--text-primary);
+  max-width: 80%;
+  line-height: 1.5;
+}
+
+.chat-input {
+  display: flex;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.chat-input input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 12px 20px;
+  border-radius: 24px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  margin-right: 1rem;
+}
+
+.chat-input button {
+  background: var(--accent-blue);
+  color: white;
+  border: none;
+  padding: 0 24px;
+  border-radius: 24px;
+  font-weight: 600;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
