@@ -1,5 +1,14 @@
+// Arc Frontend API Service
+// Centralizes all API calls so components don't make fetch calls directly.
+//
+// Architecture: React Component → api.js → Express Endpoint → Controller → MongoDB
+
 const API_BASE = '/api';
 
+/**
+ * Base fetch wrapper with error handling.
+ * All API calls go through this function.
+ */
 async function fetchApi(endpoint, options = {}) {
   try {
     const response = await fetch(`${API_BASE}${endpoint}`, {
@@ -9,27 +18,49 @@ async function fetchApi(endpoint, options = {}) {
       },
       ...options,
     });
-    
+
+    const data = await response.json();
+
     if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
+      // Pass the server's error message if available
+      const error = new Error(data.error || `API error: ${response.status}`);
+      error.status = response.status;
+      error.data = data;
+      throw error;
     }
-    
-    return await response.json();
+
+    return data;
   } catch (error) {
+    // Re-throw API errors as-is, wrap network errors
+    if (error.status) {
+      throw error;
+    }
     console.error('API request failed:', error);
-    throw error;
+    throw new Error('Unable to connect to the server. Please try again.');
   }
 }
 
+// ── Health ──────────────────────────────────────────────
+
 export const checkHealth = () => fetchApi('/health');
 
-export const getUsers = () => fetchApi('/users');
-export const getUserById = (id) => fetchApi(`/users/${id}`);
-export const createUser = (data) => fetchApi('/users', { method: 'POST', body: JSON.stringify(data) });
-export const updateUser = (id, data) => fetchApi(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) });
-export const deleteUser = (id) => fetchApi(`/users/${id}`, { method: 'DELETE' });
+// ── Users ───────────────────────────────────────────────
 
-// Placeholders for future APIs
+export const getUsers = () => fetchApi('/users');
+
+export const getUserById = (id) => fetchApi(`/users/${id}`);
+
+export const createUser = (data) =>
+  fetchApi('/users', { method: 'POST', body: JSON.stringify(data) });
+
+export const updateUser = (id, data) =>
+  fetchApi(`/users/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+
+export const deleteUser = (id) =>
+  fetchApi(`/users/${id}`, { method: 'DELETE' });
+
+// ── Placeholders for future APIs (Days 3+) ──────────────
+
 export const getWorkouts = () => Promise.resolve([]);
 export const getNutrition = () => Promise.resolve([]);
 export const chatWithCoach = (message) => Promise.resolve({ response: 'Coming soon!' });

@@ -12,14 +12,14 @@ Arc is being built over a 7-day development sprint. The following features are p
 
 | Feature | Description | Status |
 |---------|-------------|--------|
-| **AI Fitness Coach** | Conversational AI coach for personalized fitness advice | 🔜 Planned |
-| **RAG Knowledge Base** | Retrieval-augmented generation using fitness/nutrition research | 🔜 Planned |
-| **Personalized Workouts** | AI-generated workout plans based on your profile | 🔜 Planned |
-| **Workout Tracking** | Log and track your workouts over time | 🔜 Planned |
-| **Progress Tracking** | Visualize your fitness progress with charts | 🔜 Planned |
+| **AI Fitness Coach** | Conversational AI coach for personalized fitness advice | 🔜 Planned (Day 3) |
+| **RAG Knowledge Base** | Retrieval-augmented generation using fitness/nutrition research | 🔜 Planned (Day 4) |
+| **Personalized Workouts** | AI-generated workout plans based on your profile | 🔜 Planned (Day 5) |
+| **Workout Tracking** | Log and track your workouts over time | 🔜 Planned (Day 6) |
+| **Progress Tracking** | Visualize your fitness progress with charts | 🔜 Planned (Day 7) |
 | **Nutrition Guidance** | Protein and nutrition recommendations | 🔜 Planned |
-| **User Profiles** | Personalized profiles with goals and preferences | ✅ Foundation |
-| **Full-Stack Architecture** | React → Express → MongoDB pipeline | ✅ Complete |
+| **User Profiles** | Personalized profiles with goals and preferences | ✅ Functional (Day 2) |
+| **Full-Stack Architecture** | React → Express → MongoDB pipeline | ✅ Complete (Day 1) |
 
 ## Tech Stack
 
@@ -27,7 +27,7 @@ Arc is being built over a 7-day development sprint. The following features are p
 - **React** — UI library for building the interface
 - **Vite** — Fast development server and build tool
 - **React Router** — Client-side routing and navigation
-- **CSS** — Custom styling with CSS variables and modern design
+- **CSS** — Custom styling with CSS variables and clean design
 
 ### Backend
 - **Node.js** — JavaScript runtime
@@ -146,33 +146,40 @@ npm run dev
 
 The frontend runs at `http://localhost:5173`.
 
-### Quick Verification
+### Quick Verification & Testing Profile Flow
 
-1. Open `http://localhost:5173` in your browser
-2. Navigate to the Dashboard
-3. Confirm the "Backend Status: Connected" badge appears
-4. Visit `http://localhost:5000/api/health` to verify the API directly
+1. Open `http://localhost:5173` in your browser.
+2. Navigate to **Profile** and fill in your details (Name, Age, Height, Weight, Goal, Training days, Equipment, Diet).
+3. Click **Create Profile**. Data will be validated and saved in MongoDB.
+4. Navigate to **Dashboard** to see your personalized stats, training information, and current goal loaded from the database.
+5. Return to **Profile**, update a value (e.g. weight), and save. The changes persist across page reloads and update the dashboard.
+
+## Demo User System (Temporary)
+
+Authentication (login/signup, JWT, OAuth) will be implemented in later stages. For Day 2, a demo-user approach is used:
+- When a profile is created, the generated MongoDB `_id` is stored in browser `localStorage`.
+- Subsequent visits use this stored ID to fetch and update the profile via `GET /api/users/:id` and `PUT /api/users/:id`.
 
 ## API Endpoints
 
-### Available (Day 1)
+### Available (Days 1 & 2)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/health` | Backend health check |
-| GET | `/api/users` | Get all users |
-| GET | `/api/users/:id` | Get user by ID |
-| POST | `/api/users` | Create a new user |
-| PUT | `/api/users/:id` | Update a user |
-| DELETE | `/api/users/:id` | Delete a user |
+| Method | Endpoint | Description | Status |
+|--------|----------|-------------|--------|
+| GET | `/api/health` | Backend health check | ✅ Active |
+| GET | `/api/users` | Get all users | ✅ Active |
+| GET | `/api/users/:id` | Get user by ID | ✅ Active |
+| POST | `/api/users` | Create user profile (with validation) | ✅ Active |
+| PUT | `/api/users/:id` | Update user profile (with validation) | ✅ Active |
+| DELETE | `/api/users/:id` | Delete user profile | ✅ Active |
 
-### Placeholder (Future)
+### Placeholder (Future Days)
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| * | `/api/workouts/*` | Workout management (planned) |
-| * | `/api/nutrition/*` | Nutrition tracking (planned) |
-| * | `/api/ai/*` | AI coach interface (planned) |
+| Method | Endpoint | Description | Status |
+|--------|----------|-------------|--------|
+| * | `/api/workouts/*` | Workout management | 🔜 Planned |
+| * | `/api/nutrition/*` | Nutrition tracking | 🔜 Planned |
+| * | `/api/ai/*` | AI coach interface | 🔜 Planned |
 
 ## Project Structure
 
@@ -180,13 +187,13 @@ The frontend runs at `http://localhost:5173`.
 arc/
 ├── client/                  # React frontend
 │   ├── src/
-│   │   ├── components/      # Reusable UI components
-│   │   ├── pages/           # Page components
-│   │   ├── services/        # API service layer
+│   │   ├── components/      # Reusable UI components (Navbar, StatusBadge)
+│   │   ├── pages/           # Pages (Home, Dashboard, Profile, Coach, Progress)
+│   │   ├── services/        # API service layer (api.js)
 │   │   ├── App.jsx          # Main app with routing
 │   │   ├── App.css          # App-level styles
 │   │   ├── main.jsx         # Entry point
-│   │   └── index.css        # Global styles & theme
+│   │   └── index.css        # Global styles & theme variables
 │   ├── index.html
 │   ├── vite.config.js
 │   └── package.json
@@ -196,14 +203,14 @@ arc/
 │   │   └── db.js            # MongoDB connection
 │   ├── controllers/         # Route handlers
 │   │   ├── healthController.js
-│   │   ├── userController.js
-│   │   ├── workoutController.js
-│   │   ├── nutritionController.js
-│   │   └── aiController.js
+│   │   ├── userController.js  # User CRUD + validation
+│   │   ├── workoutController.js (placeholder)
+│   │   ├── nutritionController.js (placeholder)
+│   │   └── aiController.js (placeholder)
 │   ├── models/              # Mongoose schemas
-│   │   ├── User.js
-│   │   ├── Workout.js
-│   │   └── Nutrition.js
+│   │   ├── User.js          # User profile model
+│   │   ├── Workout.js       # Workout model (placeholder)
+│   │   └── Nutrition.js     # Nutrition model (placeholder)
 │   ├── routes/              # Express routes
 │   │   ├── health.js
 │   │   ├── users.js
@@ -222,19 +229,19 @@ arc/
 
 ## Current Status
 
-**Day 1 — Foundation Complete**
+**Day 2 — User Profile System Complete**
 
-- ✅ Full-stack architecture established
-- ✅ React frontend with routing and placeholder pages
-- ✅ Express backend with REST API structure
-- ✅ MongoDB connection with Mongoose
-- ✅ User model defined
-- ✅ Frontend ↔ Backend communication verified
-- ✅ Environment variable configuration
-- ⬜ AI/RAG functionality (planned for later days)
-- ⬜ Authentication (planned for later days)
-- ⬜ Workout generation (planned for later days)
+- ✅ Full-stack architecture established (React → Express → MongoDB)
+- ✅ User Profile system with Mongoose schema & validation
+- ✅ Full User CRUD API (`GET`, `POST`, `PUT`, `DELETE` `/api/users`)
+- ✅ Client-side & server-side form validation
+- ✅ Dynamic Dashboard displaying real database profile data
+- ✅ Frontend API service layer with error handling
+- ✅ Demo-user mechanism via localStorage
+- ⬜ AI/RAG coaching functionality (Day 3 & 4)
+- ⬜ Workout generation & tracking (Day 5 & 6)
+- ⬜ Progress analytics charts (Day 7)
 
 ## License
 
-This project is part of a development sprint and is currently in active development.
+This project is part of a 7-day development sprint and is currently in active development.
