@@ -6,18 +6,18 @@ Arc is a full-stack web application that provides personalized fitness coaching,
 
 ---
 
-## Planned Features
+## Sprint Features & Roadmap
 
-Arc is being built over a 7-day development sprint. The following features are planned:
+Arc is being built over a 7-day development sprint:
 
 | Feature | Description | Status |
 |---------|-------------|--------|
-| **AI Fitness Coach** | Conversational AI coach for personalized fitness advice | 🔜 Planned (Day 3) |
+| **AI Fitness Coach** | Conversational AI coach with personalized profile context | ✅ Functional (Day 3) |
 | **RAG Knowledge Base** | Retrieval-augmented generation using fitness/nutrition research | 🔜 Planned (Day 4) |
 | **Personalized Workouts** | AI-generated workout plans based on your profile | 🔜 Planned (Day 5) |
 | **Workout Tracking** | Log and track your workouts over time | 🔜 Planned (Day 6) |
 | **Progress Tracking** | Visualize your fitness progress with charts | 🔜 Planned (Day 7) |
-| **Nutrition Guidance** | Protein and nutrition recommendations | 🔜 Planned |
+| **Nutrition Guidance** | Protein and nutrition recommendations tailored to user stats | ✅ Functional (Day 3) |
 | **User Profiles** | Personalized profiles with goals and preferences | ✅ Functional (Day 2) |
 | **Full-Stack Architecture** | React → Express → MongoDB pipeline | ✅ Complete (Day 1) |
 
@@ -27,56 +27,69 @@ Arc is being built over a 7-day development sprint. The following features are p
 - **React** — UI library for building the interface
 - **Vite** — Fast development server and build tool
 - **React Router** — Client-side routing and navigation
-- **CSS** — Custom styling with CSS variables and clean design
+- **CSS** — Custom styling with CSS variables, modern dark-mode aesthetic, and responsive layout
 
 ### Backend
 - **Node.js** — JavaScript runtime
 - **Express** — Web framework for REST API
 - **Mongoose** — MongoDB object modeling
+- **OpenAI API** — LLM integration for personalized coaching
 
 ### Database
-- **MongoDB** — NoSQL database for flexible data storage
+- **MongoDB** — NoSQL database for user profiles and application data
 
 ### Communication
-- **REST API** — Frontend ↔ Backend communication
+- **REST API** — Frontend ↔ Backend communication (`/api/users`, `/api/ai`, `/api/health`)
 
 ## Architecture
 
+### Day 3 AI Architecture
+
 ```
+User Message + Session History
+        ↓
 React Frontend (Vite)
-       ↓
-  Express REST API
-       ↓
-  MongoDB (Mongoose)
+        ↓
+POST /api/ai/chat
+        ↓
+AI Controller (`aiController.js`)
+        ↓
+MongoDB Profile Lookup (`User.findById`)
+        ↓
+AI Service Layer (`aiService.js`)
+[User Profile Context + Coaching System Prompt + History Window]
+        ↓
+OpenAI Chat Completion API (`gpt-4o-mini`)
+        ↓
+Personalized Coach Response
+        ↓
+React Conversational UI
 ```
 
-### Future AI Architecture
+### Future Architecture (Day 4+)
 
 ```
-User
-  ↓
-React Frontend
-  ↓
-Backend API
-  ↓
-User Profile + Workout History
-  ↓
-RAG Retrieval (Vector DB)
-  ↓
-Relevant Fitness Knowledge
-  ↓
-LLM (AI Model)
-  ↓
-Personalized Response
+User Question + Profile + History
+        ↓
+RAG Retrieval (Vector DB Knowledge Base)  <-- Planned for Day 4
+        ↓
+Relevant Fitness Knowledge + User Profile
+        ↓
+LLM API
+        ↓
+Personalized Evidence-Grounded Response
 ```
 
-## Installation
+> **Note on RAG**: RAG (Retrieval-Augmented Generation), vector databases, embeddings, and document chunking are **not** implemented in Day 3 and are planned for **Day 4**.
+
+## Installation & Setup
 
 ### Prerequisites
 
 - **Node.js** (v18 or higher)
 - **npm** (comes with Node.js)
-- **MongoDB** (local installation or MongoDB Atlas cloud)
+- **MongoDB** (local installation or MongoDB Atlas)
+- **OpenAI API Key** (for AI coaching)
 
 ### 1. Clone the Repository
 
@@ -107,24 +120,24 @@ Create a `.env` file in the `server/` directory:
 cp server/.env.example server/.env
 ```
 
-Edit `server/.env` and set your MongoDB connection string:
+Edit `server/.env` and configure:
 
-```
-MONGODB_URI=mongodb://localhost:27017/arc
+```env
 PORT=5000
-```
+MONGODB_URI=mongodb://localhost:27017/arc
+NODE_ENV=development
 
-If using **MongoDB Atlas**, replace the URI with your Atlas connection string.
+# LLM Configuration (Day 3)
+OPENAI_API_KEY=your_openai_api_key_here
+OPENAI_MODEL=gpt-4o-mini
+```
 
 ### 5. Start MongoDB
 
 **Local MongoDB:**
-
 ```bash
 mongod
 ```
-
-**MongoDB Atlas:** No action needed — your Atlas URI handles the connection.
 
 ### 6. Start the Backend
 
@@ -146,40 +159,44 @@ npm run dev
 
 The frontend runs at `http://localhost:5173`.
 
-### Quick Verification & Testing Profile Flow
+## Testing the AI Coach (Day 3)
 
 1. Open `http://localhost:5173` in your browser.
-2. Navigate to **Profile** and fill in your details (Name, Age, Height, Weight, Goal, Training days, Equipment, Diet).
-3. Click **Create Profile**. Data will be validated and saved in MongoDB.
-4. Navigate to **Dashboard** to see your personalized stats, training information, and current goal loaded from the database.
-5. Return to **Profile**, update a value (e.g. weight), and save. The changes persist across page reloads and update the dashboard.
+2. If you haven't created a profile yet, navigate to **Profile** and enter your details (Goal, Weight, Experience, Training days, Diet).
+3. Navigate to **Coach** in the top navigation bar.
+4. Notice your active profile badge loaded in the AI Coach header.
+5. Click one of the suggested quick prompts (e.g. *"How much protein should I aim for daily?"* or *"What should I focus on to reach my goal?"*).
+6. Arc will return a personalized response tailored specifically to your weight, goal, and dietary preference.
+7. Ask a follow-up question (e.g., *"What if I don't eat dairy?"* or *"Can you adjust this for 4 days?"*) — Arc remembers recent conversation turns during your session.
 
-## Demo User System (Temporary)
+### Running Automated Day 3 Tests
 
-Authentication (login/signup, JWT, OAuth) will be implemented in later stages. For Day 2, a demo-user approach is used:
-- When a profile is created, the generated MongoDB `_id` is stored in browser `localStorage`.
-- Subsequent visits use this stored ID to fetch and update the profile via `GET /api/users/:id` and `PUT /api/users/:id`.
+```bash
+cd server
+node test-day3.js
+```
 
 ## API Endpoints
 
-### Available (Days 1 & 2)
+### Active Endpoints
 
 | Method | Endpoint | Description | Status |
 |--------|----------|-------------|--------|
 | GET | `/api/health` | Backend health check | ✅ Active |
 | GET | `/api/users` | Get all users | ✅ Active |
 | GET | `/api/users/:id` | Get user by ID | ✅ Active |
-| POST | `/api/users` | Create user profile (with validation) | ✅ Active |
-| PUT | `/api/users/:id` | Update user profile (with validation) | ✅ Active |
+| POST | `/api/users` | Create user profile (validated) | ✅ Active |
+| PUT | `/api/users/:id` | Update user profile (validated) | ✅ Active |
 | DELETE | `/api/users/:id` | Delete user profile | ✅ Active |
+| GET | `/api/ai/status` | AI Coach service status & config | ✅ Active (Day 3) |
+| POST | `/api/ai/chat` | Personalized AI chat response | ✅ Active (Day 3) |
 
-### Placeholder (Future Days)
+### Placeholder Endpoints (Future Days)
 
 | Method | Endpoint | Description | Status |
 |--------|----------|-------------|--------|
-| * | `/api/workouts/*` | Workout management | 🔜 Planned |
-| * | `/api/nutrition/*` | Nutrition tracking | 🔜 Planned |
-| * | `/api/ai/*` | AI coach interface | 🔜 Planned |
+| * | `/api/workouts/*` | Workout management & generation | 🔜 Planned (Day 5 & 6) |
+| * | `/api/nutrition/*` | Persistent nutrition tracking | 🔜 Planned |
 
 ## Project Structure
 
@@ -189,6 +206,8 @@ arc/
 │   ├── src/
 │   │   ├── components/      # Reusable UI components (Navbar, StatusBadge)
 │   │   ├── pages/           # Pages (Home, Dashboard, Profile, Coach, Progress)
+│   │   │   ├── Coach.jsx    # AI Coach chat interface (Day 3)
+│   │   │   └── Coach.css    # AI Coach styles (Day 3)
 │   │   ├── services/        # API service layer (api.js)
 │   │   ├── App.jsx          # Main app with routing
 │   │   ├── App.css          # App-level styles
@@ -202,23 +221,26 @@ arc/
 │   ├── config/
 │   │   └── db.js            # MongoDB connection
 │   ├── controllers/         # Route handlers
+│   │   ├── aiController.js    # AI Chat controller (Day 3)
 │   │   ├── healthController.js
 │   │   ├── userController.js  # User CRUD + validation
 │   │   ├── workoutController.js (placeholder)
-│   │   ├── nutritionController.js (placeholder)
-│   │   └── aiController.js (placeholder)
+│   │   └── nutritionController.js (placeholder)
+│   ├── services/            # Service layer
+│   │   └── aiService.js     # AI prompt construction & LLM integration (Day 3)
 │   ├── models/              # Mongoose schemas
 │   │   ├── User.js          # User profile model
 │   │   ├── Workout.js       # Workout model (placeholder)
 │   │   └── Nutrition.js     # Nutrition model (placeholder)
 │   ├── routes/              # Express routes
+│   │   ├── ai.js            # AI routes (Day 3)
 │   │   ├── health.js
 │   │   ├── users.js
 │   │   ├── workouts.js
-│   │   ├── nutrition.js
-│   │   └── ai.js
+│   │   └── nutrition.js
 │   ├── middleware/
 │   │   └── errorHandler.js
+│   ├── test-day3.js         # Automated Day 3 test suite
 │   ├── server.js            # Server entry point
 │   ├── .env.example
 │   └── package.json
@@ -229,18 +251,19 @@ arc/
 
 ## Current Status
 
-**Day 2 — User Profile System Complete**
+**Day 3 — AI Fitness Coach Integration Complete**
 
-- ✅ Full-stack architecture established (React → Express → MongoDB)
-- ✅ User Profile system with Mongoose schema & validation
-- ✅ Full User CRUD API (`GET`, `POST`, `PUT`, `DELETE` `/api/users`)
-- ✅ Client-side & server-side form validation
-- ✅ Dynamic Dashboard displaying real database profile data
-- ✅ Frontend API service layer with error handling
-- ✅ Demo-user mechanism via localStorage
-- ⬜ AI/RAG coaching functionality (Day 3 & 4)
-- ⬜ Workout generation & tracking (Day 5 & 6)
-- ⬜ Progress analytics charts (Day 7)
+- ✅ Modular AI service layer (`aiService.js`, `aiController.js`, `aiRoutes.js`)
+- ✅ Profile context injection (Goal, Weight, Height, Experience, Equipment, Diet)
+- ✅ Personalized prompt engineering with safety disclaimers & expert coach persona
+- ✅ Multi-turn session conversation history support
+- ✅ Interactive AI Coach conversational UI with thinking indicators & quick suggestions
+- ✅ Server-side API key protection (no keys exposed to client)
+- ✅ Day 1 (Foundation) & Day 2 (User Profiles) fully operational
+- ⬜ RAG Knowledge Base Retrieval (Day 4)
+- ⬜ Personalized Workout Generation (Day 5)
+- ⬜ Workout Logging & Tracking (Day 6)
+- ⬜ Progress Analytics (Day 7)
 
 ## License
 

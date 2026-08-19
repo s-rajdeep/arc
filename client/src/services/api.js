@@ -36,7 +36,7 @@ async function fetchApi(endpoint, options = {}) {
       throw error;
     }
     console.error('API request failed:', error);
-    throw new Error('Unable to connect to the server. Please try again.');
+    throw new Error(error.message || 'Unable to connect to the server. Please try again.');
   }
 }
 
@@ -59,8 +59,17 @@ export const updateUser = (id, data) =>
 export const deleteUser = (id) =>
   fetchApi(`/users/${id}`, { method: 'DELETE' });
 
-// ── Placeholders for future APIs (Days 3+) ──────────────
+// ── AI Coach (Day 3) ───────────────────────────────────
+
+export const getAiStatus = () => fetchApi('/ai/status');
+
+export const chatWithCoach = (userId, message, history = []) =>
+  fetchApi('/ai/chat', {
+    method: 'POST',
+    body: JSON.stringify({ userId, message, history }),
+  });
+
+// ── Placeholders for future APIs (Days 4+) ──────────────
 
 export const getWorkouts = () => Promise.resolve([]);
 export const getNutrition = () => Promise.resolve([]);
-export const chatWithCoach = (message) => Promise.resolve({ response: 'Coming soon!' });
