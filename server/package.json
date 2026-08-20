@@ -4,9 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node test-day4.js",
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "ingest": "node scripts/ingest.js"
   },
   "keywords": [],
   "author": "",

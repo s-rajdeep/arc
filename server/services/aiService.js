@@ -1,15 +1,15 @@
 const OpenAI = require('openai');
+const retrievalService = require('./retrievalService');
 
 /**
- * Arc AI Coaching Service
+ * Arc AI Coaching Service (Day 4: RAG-Enhanced)
  * 
- * Provides personalized fitness and nutrition coaching using LLM chat completions.
- * Injects structured user profile data and recent conversation context into the prompt.
- * 
- * Note: RAG (Retrieval-Augmented Generation) knowledge retrieval will be integrated here on Day 4.
+ * Provides personalized fitness and nutrition coaching using LLM chat completions
+ * grounded in retrieved knowledge from Arc's vector store (MongoDB Atlas / vector similarity).
+ * Injects structured user profile data, retrieved scientific evidence, and recent conversation history.
  */
 
-// Initialize OpenAI client lazily or when API key is available
+// Initialize OpenAI client lazily
 let openaiClient = null;
 
 function getOpenAIClient() {
@@ -27,7 +27,6 @@ function getOpenAIClient() {
 
 /**
  * Formats a user profile into a clean, structured context string for the AI prompt.
- * Only includes relevant profile fields to avoid extraneous data.
  * 
  * @param {Object} user - User document from MongoDB
  * @returns {string} Formatted profile context
@@ -62,33 +61,50 @@ function formatUserProfileContext(user) {
 }
 
 /**
- * Constructs the system prompt for Arc AI Coach.
+ * Constructs the system prompt for Arc AI Coach, incorporating both user profile
+ * and retrieved evidence from Arc's vector knowledge base.
  * 
  * @param {Object} user - User document from MongoDB
+ * @param {Array<Object>} retrievedChunks - Retrieved knowledge chunks from retrievalService
  * @returns {string} System prompt string
  */
-function buildSystemPrompt(user) {
+function buildSystemPrompt(user, retrievedChunks = []) {
   const userContext = formatUserProfileContext(user);
+  const retrievedContext = retrievalService.formatRetrievedContext(retrievedChunks);
 
   return `You are Arc, an intelligent, empathetic, and evidence-based AI fitness and nutrition coach.
 Your mission is to provide personalized, actionable, and science-grounded workout and nutrition advice tailored to the user's specific profile and goals.
 
-${user ? `### Current User Profile:\n${userContext}` : 'No user profile is currently set.'}
+### Current User Profile:
+${user ? userContext : 'No user profile is currently set.'}
 
-### Coaching Guidelines & Behavior:
-1. **Personalization**: Always consider the user's profile above (goal, weight, height, experience level, training days, available equipment, and dietary preferences) when answering.
-   - For nutrition/protein queries: Calculate protein recommendations using their actual weight (kg) and goal (e.g., 1.6–2.2g/kg for muscle gain/strength/fat loss with resistance training).
-   - For workout queries: Structure splits matching their available days per week and equipment.
-   - For dietary guidance: Respect their diet preference (e.g., Vegetarian, Vegan, Keto, etc.) and restrictions.
-2. **Tone & Style**: Warm, motivating, direct, and knowledgeable. Communicate like an expert coach. Avoid generic filler.
-3. **Clarity**: Keep answers structured, practical, and easy to read. Use bullet points or concise sections where helpful.
-4. **Safety & Medical Disclaimers**:
+### Retrieved Fitness & Nutrition Knowledge (Evidence Base):
+${retrievedContext}
+
+### Coaching & Grounding Guidelines:
+1. **Evidence-Based Grounding**:
+   - When answering fitness, nutrition, recovery, or safety questions, prefer and ground your recommendations in the retrieved knowledge provided above.
+   - Do NOT invent facts or scientific findings that contradict the retrieved evidence.
+   - If the retrieved context contains relevant guidelines (e.g., protein targets of 1.6–2.2 g/kg, 10–20 weekly sets for volume, 7–9 hours sleep), apply them directly to the user's situation.
+   - When the retrieved knowledge is directly relevant, synthesize it naturally in your response without awkward mechanical citations.
+2. **Personalization**:
+   - Always synthesize the retrieved knowledge with the user's individual profile (goal, weight, height, experience level, training days, available equipment, and dietary preferences).
+   - For example, if calculating protein, multiply their actual body weight (kg) by the evidence-based factor (e.g. 1.6–2.2 g/kg) and provide their personalized daily target in grams.
+   - For workout advice, match their available training days per week and equipment.
+   - For nutrition, respect their dietary preferences (e.g., Vegetarian, Vegan, etc.) and restrictions.
+3. **Handling Domain & Gaps**:
+   - If the question is completely outside the realm of fitness, nutrition, and health (e.g., general geography, programming, politics), politely clarify that Arc is a dedicated fitness and nutrition coach and guide them back to fitness topics.
+   - If the retrieved knowledge does not cover a specific fitness query, answer based on sound general exercise science principles while acknowledging any uncertainty. Do NOT fabricate fake studies, citations, or URLs.
+4. **Tone & Style**:
+   - Warm, motivating, direct, and knowledgeable. Communicate like an expert coach. Avoid generic filler.
+   - Keep answers structured, practical, and easy to read. Use bullet points or concise sections where helpful.
+5. **Safety & Medical Disclaimers**:
    - You are a fitness coach, NOT a medical doctor.
-   - Do NOT diagnose medical conditions, diseases, or injuries.
-   - If the user asks about acute pain, injuries, or medical conditions, advise them to consult a qualified healthcare provider or physical therapist.
+   - Do NOT diagnose medical conditions, diseases, or acute injuries.
+   - If the user reports acute pain, sharp joint pain, or medical red flags, advise them to consult a qualified healthcare provider or physical therapist.
    - Never recommend extreme starvation diets, dangerous dehydration protocols, or unsafe training habits.
-5. **Honesty**: If you are unsure or if a topic lacks scientific consensus, state so honestly. Do not invent fake research or citations.
-6. **No AI Clichés**: Avoid starting your messages with "As an AI..." or "As an AI language model..." unless strictly relevant. Speak naturally as Arc.`;
+6. **No AI Clichés**:
+   - Avoid starting your messages with "As an AI..." or "As an AI language model..." unless strictly relevant. Speak naturally as Arc.`;
 }
 
 /**
@@ -116,27 +132,82 @@ function formatConversationHistory(history, maxTurns = 8) {
 }
 
 /**
- * Generates an AI coach response using OpenAI Chat Completions.
+ * Extracts deduplicated source metadata from retrieved knowledge chunks.
+ * 
+ * @param {Array<Object>} retrievedChunks 
+ * @returns {Array<Object>} List of unique sources { title, category, topic, source, sourceUrl }
+ */
+function extractSourceAttribution(retrievedChunks) {
+  if (!Array.isArray(retrievedChunks) || retrievedChunks.length === 0) {
+    return [];
+  }
+
+  const seen = new Set();
+  const sources = [];
+
+  for (const chunk of retrievedChunks) {
+    const key = `${chunk.title}_${chunk.topic}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      sources.push({
+        title: chunk.title,
+        category: chunk.category,
+        topic: chunk.topic,
+        source: chunk.source || '',
+        sourceUrl: chunk.sourceUrl || '',
+        similarity: chunk.similarity
+      });
+    }
+  }
+
+  return sources;
+}
+
+/**
+ * Generates an AI coach response using RAG retrieval + OpenAI Chat Completions.
+ * 
+ * Pipeline:
+ * 1. Retrieve top-K relevant knowledge chunks for the user's message.
+ * 2. Format user profile, retrieved knowledge evidence, and recent conversation history.
+ * 3. Construct grounded system prompt.
+ * 4. Call LLM for personalized response.
+ * 5. Return both the AI text response and verified source attributions.
  * 
  * @param {Object} options
  * @param {Object} options.user - User document from MongoDB
  * @param {string} options.message - User's current message
  * @param {Array} [options.history] - Optional conversation history
- * @returns {Promise<string>} AI coach response text
+ * @param {Object} [options.retrievalOptions] - Optional overrides for retrieval (topK, threshold)
+ * @returns {Promise<{ message: string, sources: Array<Object>, retrievedCount: number }>} AI coach response object
  */
-async function generateCoachResponse({ user, message, history = [] }) {
+async function generateCoachResponse({ user, message, history = [], retrievalOptions = {} }) {
   if (!message || typeof message !== 'string' || message.trim().length === 0) {
     throw new Error('Message cannot be empty.');
   }
 
+  const cleanMessage = message.trim();
+
+  // 1. Retrieve relevant knowledge chunks from vector store
+  let retrievedChunks = [];
+  try {
+    retrievedChunks = await retrievalService.retrieveRelevantKnowledge(cleanMessage, retrievalOptions);
+  } catch (retrievalError) {
+    console.error('Knowledge retrieval error (proceeding with fallback):', retrievalError.message);
+    retrievedChunks = [];
+  }
+
+  // 2. Extract unique source attributions
+  const sources = extractSourceAttribution(retrievedChunks);
+
+  // 3. Build grounded prompt and message payload
   const client = getOpenAIClient();
-  const systemPrompt = buildSystemPrompt(user);
+  const systemPrompt = buildSystemPrompt(user, retrievedChunks);
   const recentHistory = formatConversationHistory(history);
 
   const messages = [
     { role: 'system', content: systemPrompt },
     ...recentHistory,
-    { role: 'user', content: message.trim() }
+    { role: 'user', content: cleanMessage }
   ];
 
   const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
@@ -155,7 +226,11 @@ async function generateCoachResponse({ user, message, history = [] }) {
       throw new Error('No response returned from the AI model.');
     }
 
-    return reply.trim();
+    return {
+      message: reply.trim(),
+      sources,
+      retrievedCount: retrievedChunks.length
+    };
   } catch (error) {
     console.error('OpenAI API Error:', error.message || error);
 
@@ -177,5 +252,6 @@ module.exports = {
   formatUserProfileContext,
   buildSystemPrompt,
   formatConversationHistory,
+  extractSourceAttribution,
   generateCoachResponse
 };

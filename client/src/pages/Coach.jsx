@@ -4,17 +4,18 @@ import { getUserById, chatWithCoach } from '../services/api';
 import './Coach.css';
 
 /**
- * AI Coach Page — Day 3
+ * AI Coach Page — Day 4 (RAG-Enhanced)
  * 
  * Provides an interactive, personalized chat interface with Arc AI Coach.
- * Integrates user profile context and maintains multi-turn conversation history within the browser session.
+ * Combines structured user profile data with evidence retrieved from Arc's vector knowledge base.
+ * Renders grounded answers with transparent, expandable source attributions.
  */
 
 const QUICK_PROMPTS = [
-  'What should I focus on to reach my goal?',
+  'What is progressive overload?',
   'How much protein should I aim for daily?',
   'How should I structure my weekly training split?',
-  'Is incline dumbbell press good for upper chest?'
+  'How long should I rest between heavy sets?'
 ];
 
 const Coach = () => {
@@ -24,6 +25,7 @@ const Coach = () => {
   const [messages, setMessages] = useState([]);
   const [isThinking, setIsThinking] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [expandedSources, setExpandedSources] = useState({});
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -41,6 +43,13 @@ const Coach = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const toggleSources = (messageId) => {
+    setExpandedSources(prev => ({
+      ...prev,
+      [messageId]: !prev[messageId]
+    }));
+  };
+
   const loadUserProfile = async () => {
     const userId = localStorage.getItem('arc_user_id');
 
@@ -50,7 +59,8 @@ const Coach = () => {
         {
           id: 'welcome-generic',
           role: 'assistant',
-          text: "Hello! I'm Arc, your AI fitness and nutrition coach. I see you haven't set up a profile yet. Create a profile to unlock personalized coaching tailored to your exact goals, stats, and equipment!",
+          text: "Hello! I'm Arc, your AI fitness and nutrition coach. I see you haven't set up a profile yet. Create a profile to unlock personalized coaching grounded in exercise science and tailored to your stats!",
+          sources: [],
           timestamp: new Date()
         }
       ]);
@@ -81,6 +91,7 @@ const Coach = () => {
           id: 'welcome-personalized',
           role: 'assistant',
           text: greetingParts.join(' '),
+          sources: [],
           timestamp: new Date()
         }
       ]);
@@ -91,6 +102,7 @@ const Coach = () => {
           id: 'welcome-fallback',
           role: 'assistant',
           text: "Hello! I'm Arc, your AI fitness and nutrition coach. How can I help you with your training or nutrition today?",
+          sources: [],
           timestamp: new Date()
         }
       ]);
@@ -127,7 +139,7 @@ const Coach = () => {
     }
 
     try {
-      // Format recent conversation history for context (exclude welcome message if desired or include last 8)
+      // Format recent conversation history for context
       const historyPayload = updatedMessages
         .filter(m => m.id !== 'welcome-generic' && m.id !== 'welcome-fallback')
         .slice(-8)
@@ -140,13 +152,20 @@ const Coach = () => {
       const response = await chatWithCoach(userId, text, historyPayload.slice(0, -1));
 
       if (response && response.success && response.message) {
+        const assistantMessageId = `assistant-${Date.now()}`;
         const assistantMessage = {
-          id: `assistant-${Date.now()}`,
+          id: assistantMessageId,
           role: 'assistant',
           text: response.message,
+          sources: Array.isArray(response.sources) ? response.sources : [],
           timestamp: new Date()
         };
         setMessages(prev => [...prev, assistantMessage]);
+
+        // Auto-expand sources by default if available for clear visibility
+        if (assistantMessage.sources.length > 0) {
+          setExpandedSources(prev => ({ ...prev, [assistantMessageId]: true }));
+        }
       } else {
         throw new Error('Unexpected response format from AI service.');
       }
@@ -174,6 +193,7 @@ const Coach = () => {
           id: `welcome-${Date.now()}`,
           role: 'assistant',
           text: `Chat reset. I'm ready for your next question, ${user.name}!`,
+          sources: [],
           timestamp: new Date()
         }
       ]);
@@ -183,11 +203,13 @@ const Coach = () => {
           id: `welcome-${Date.now()}`,
           role: 'assistant',
           text: "Chat reset. How can I help you today?",
+          sources: [],
           timestamp: new Date()
         }
       ]);
     }
     setErrorMessage('');
+    setExpandedSources({});
   };
 
   // Helper to render formatted AI response paragraphs cleanly
@@ -215,11 +237,11 @@ const Coach = () => {
           <div className="coach-badge-row">
             <h1>Arc AI Coach</h1>
             <span className="ai-status-pill">
-              <span className="status-dot"></span> Live
+              <span className="status-dot"></span> RAG Online
             </span>
           </div>
           <p className="coach-subtitle">
-            Personalized fitness & nutrition coaching powered by your profile data
+            Evidence-grounded fitness & nutrition intelligence synthesized with your profile
           </p>
         </div>
 
@@ -266,6 +288,54 @@ const Coach = () => {
                 <div className="message-bubble">
                   {renderMessageContent(msg.text)}
                 </div>
+
+                {/* Grounded Knowledge Sources Section */}
+                {msg.role === 'assistant' && msg.sources && msg.sources.length > 0 && (
+                  <div className="sources-container">
+                    <button
+                      type="button"
+                      className="sources-toggle-btn"
+                      onClick={() => toggleSources(msg.id)}
+                      aria-expanded={!!expandedSources[msg.id]}
+                    >
+                      <span className="sources-icon">📚</span>
+                      <span className="sources-toggle-text">
+                        Knowledge Sources ({msg.sources.length})
+                      </span>
+                      <span className="sources-chevron">
+                        {expandedSources[msg.id] ? '▲' : '▼'}
+                      </span>
+                    </button>
+
+                    {expandedSources[msg.id] && (
+                      <div className="sources-dropdown">
+                        {msg.sources.map((src, sIdx) => (
+                          <div key={sIdx} className="source-item">
+                            <div className="source-header">
+                              <span className={`source-cat-badge cat-${src.category}`}>
+                                {src.category}
+                              </span>
+                              <span className="source-title">{src.title}</span>
+                            </div>
+                            {src.source && (
+                              <div className="source-reference">{src.source}</div>
+                            )}
+                            {src.sourceUrl && (
+                              <a
+                                href={src.sourceUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="source-url-link"
+                              >
+                                View Publication / Reference ↗
+                              </a>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -282,7 +352,7 @@ const Coach = () => {
                     <span></span>
                     <span></span>
                   </div>
-                  <span className="thinking-text">Arc is thinking...</span>
+                  <span className="thinking-text">Arc is retrieving knowledge & generating coaching...</span>
                 </div>
               </div>
             </div>

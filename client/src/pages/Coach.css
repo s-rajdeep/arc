@@ -501,6 +501,137 @@
   to { transform: rotate(360deg); }
 }
 
+/* Grounded Knowledge Sources Section (Day 4 RAG) */
+.sources-container {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sources-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 4px 10px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: fit-content;
+  transition: all 0.2s ease;
+}
+
+.sources-toggle-btn:hover {
+  background: rgba(76, 201, 240, 0.1);
+  border-color: rgba(76, 201, 240, 0.3);
+  color: var(--accent-cyan);
+}
+
+.sources-icon {
+  font-size: 0.85rem;
+}
+
+.sources-chevron {
+  font-size: 0.65rem;
+  opacity: 0.7;
+}
+
+.sources-dropdown {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(76, 201, 240, 0.2);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(8px);
+  animation: fadeInMsg 0.2s ease-out;
+}
+
+.source-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.source-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.source-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.source-cat-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.cat-training {
+  background: rgba(67, 97, 238, 0.2);
+  color: #8da4ff;
+  border: 1px solid rgba(67, 97, 238, 0.4);
+}
+
+.cat-nutrition {
+  background: rgba(6, 214, 160, 0.2);
+  color: #38efbd;
+  border: 1px solid rgba(6, 214, 160, 0.4);
+}
+
+.cat-recovery {
+  background: rgba(168, 85, 247, 0.2);
+  color: #c084fc;
+  border: 1px solid rgba(168, 85, 247, 0.4);
+}
+
+.cat-safety {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.source-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.source-reference {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.source-url-link {
+  font-size: 0.75rem;
+  color: var(--accent-cyan);
+  text-decoration: none;
+  font-weight: 500;
+  width: fit-content;
+  transition: text-decoration 0.2s ease;
+}
+
+.source-url-link:hover {
+  text-decoration: underline;
+}
+
 /* Mobile Responsiveness */
 @media (max-width: 768px) {
   .coach-container {
@@ -521,3 +652,4 @@
     display: none;
   }
 }
+
