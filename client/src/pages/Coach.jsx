@@ -171,7 +171,7 @@ const Coach = () => {
       }
     } catch (error) {
       console.error('AI chat error:', error);
-      setErrorMessage('Unable to reach Arc right now. Please try again.');
+      setErrorMessage(error.message || 'Unable to reach Arc right now. Please try again.');
     } finally {
       setIsThinking(false);
       // Re-focus input on desktop

@@ -11,7 +11,7 @@ const embeddingService = require('./embeddingService');
 
 // Default configuration
 const DEFAULT_TOP_K = 4;
-const DEFAULT_SIMILARITY_THRESHOLD = 0.35; // Minimum cosine similarity to be deemed relevant
+const DEFAULT_SIMILARITY_THRESHOLD = 0.20; // Minimum cosine similarity to be deemed relevant
 
 /**
  * Searches the MongoDB knowledge base for chunks most semantically relevant to a user query.
@@ -19,7 +19,7 @@ const DEFAULT_SIMILARITY_THRESHOLD = 0.35; // Minimum cosine similarity to be de
  * @param {string} query - User's natural language question
  * @param {Object} [options]
  * @param {number} [options.topK=4] - Number of top chunks to return
- * @param {number} [options.threshold=0.35] - Minimum cosine similarity score (0 to 1)
+ * @param {number} [options.threshold=0.20] - Minimum cosine similarity score (0 to 1)
  * @param {string} [options.category] - Optional category filter (training, nutrition, recovery, safety)
  * @returns {Promise<Array<Object>>} Ranked relevant knowledge chunks with metadata and similarity scores
  */
