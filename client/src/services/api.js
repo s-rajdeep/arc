@@ -69,7 +69,55 @@ export const chatWithCoach = (userId, message, history = []) =>
     body: JSON.stringify({ userId, message, history }),
   });
 
-// ── Placeholders for future APIs (Days 4+) ──────────────
+// ── Workouts & Programs (Day 5) ──────────────────────────
 
-export const getWorkouts = () => Promise.resolve([]);
+export const generateWorkoutProgram = (userId) =>
+  fetchApi('/workouts/generate', {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
+  });
+
+export const getCurrentWorkout = (userId) =>
+  fetchApi(`/workouts/current?userId=${encodeURIComponent(userId)}`);
+
+export const getWorkoutById = (id) =>
+  fetchApi(`/workouts/${id}`);
+
+export const createWorkoutProgram = (data) =>
+  fetchApi('/workouts', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+
+// ── Workout Sessions & Logging (Day 5) ───────────────────
+
+export const logWorkoutSession = (sessionData) =>
+  fetchApi('/workout-sessions', {
+    method: 'POST',
+    body: JSON.stringify(sessionData),
+  });
+
+export const getWorkoutSessions = (userId, limit = 20) =>
+  fetchApi(`/workout-sessions?userId=${encodeURIComponent(userId)}&limit=${limit}`);
+
+export const getExerciseHistory = (userId, exercise) =>
+  fetchApi(`/workout-sessions/exercise-history?userId=${encodeURIComponent(userId)}&exercise=${encodeURIComponent(exercise)}`);
+
+// ── Progress & Weight Tracking (Day 5) ───────────────────
+
+export const getProgressSummary = (userId) =>
+  fetchApi(`/progress/${encodeURIComponent(userId)}`);
+
+export const logWeightEntry = (userId, weight, date = null, notes = '') =>
+  fetchApi('/progress/weight', {
+    method: 'POST',
+    body: JSON.stringify({ userId, weight, date, notes }),
+  });
+
+export const getWeightHistory = (userId) =>
+  fetchApi(`/progress/weight/${encodeURIComponent(userId)}`);
+
+// ── Placeholders for future APIs (Day 6+) ────────────────
+
 export const getNutrition = () => Promise.resolve([]);
+

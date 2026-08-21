@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import StatusBadge from '../components/StatusBadge';
-import { checkHealth, getUserById } from '../services/api';
+import { checkHealth, getUserById, getCurrentWorkout, getProgressSummary } from '../services/api';
 import './Dashboard.css';
 
 /**
- * Dashboard — Day 2
+ * Dashboard — Day 5
  *
- * Displays dynamic user data from the API.
- * Workout and AI sections remain placeholders for future days.
+ * Displays dynamic user profile stats, active workout program overview,
+ * weekly training consistency, and quick links to Workout, Coach, and Progress.
  */
 const Dashboard = () => {
   const navigate = useNavigate();
   const [status, setStatus] = useState('Checking...');
   const [user, setUser] = useState(null);
+  const [program, setProgram] = useState(null);
+  const [progress, setProgress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -30,12 +32,25 @@ const Dashboard = () => {
       setStatus('Disconnected');
     }
 
-    // Load user profile
+    // Load user profile & workout/progress data
     const userId = localStorage.getItem('arc_user_id');
     if (userId) {
       try {
         const userData = await getUserById(userId);
         setUser(userData);
+
+        const [workoutRes, progressRes] = await Promise.allSettled([
+          getCurrentWorkout(userId),
+          getProgressSummary(userId)
+        ]);
+
+        if (workoutRes.status === 'fulfilled' && workoutRes.value?.program) {
+          setProgram(workoutRes.value.program);
+        }
+
+        if (progressRes.status === 'fulfilled' && progressRes.value?.progress) {
+          setProgress(progressRes.value.progress);
+        }
       } catch (err) {
         setError('Unable to load profile data.');
         localStorage.removeItem('arc_user_id');
@@ -78,7 +93,7 @@ const Dashboard = () => {
       <div className="dashboard-header">
         <div>
           <h1>Welcome, {user.name}</h1>
-          <p className="dashboard-subtitle">Here's your fitness overview</p>
+          <p className="dashboard-subtitle">Here's your fitness overview & training status</p>
         </div>
         <StatusBadge status={status} />
       </div>
@@ -94,7 +109,7 @@ const Dashboard = () => {
             {user.height && <div className="stat-item"><span className="stat-label">Height</span><span className="stat-value">{user.height} cm</span></div>}
             {user.weight && <div className="stat-item"><span className="stat-label">Weight</span><span className="stat-value">{user.weight} kg</span></div>}
             {!user.age && !user.height && !user.weight && (
-              <p className="placeholder-text">No stats recorded yet. <a href="/profile">Update your profile</a>.</p>
+              <p className="placeholder-text">No stats recorded yet. <Link to="/profile">Update your profile</Link>.</p>
             )}
           </div>
         </div>
@@ -105,19 +120,24 @@ const Dashboard = () => {
           <div className="goal-display">
             <span className="goal-badge">{user.goal || 'Not set'}</span>
           </div>
+          {progress?.stats && (
+            <div className="dash-consistency-hint">
+              <span>Workouts this week: <strong>{progress.stats.workoutsThisWeek} / {user.daysPerWeek || 3}</strong></span>
+            </div>
+          )}
         </div>
 
         {/* Training Info */}
         <div className="dash-card">
-          <h3>Training</h3>
+          <h3>Training Split</h3>
           <div className="stat-list">
             <div className="stat-item">
               <span className="stat-label">Experience</span>
               <span className="stat-value">{user.experience || 'Not set'}</span>
             </div>
             <div className="stat-item">
-              <span className="stat-label">Days/Week</span>
-              <span className="stat-value">{user.daysPerWeek || '—'}</span>
+              <span className="stat-label">Frequency</span>
+              <span className="stat-value">{user.daysPerWeek ? `${user.daysPerWeek} days/week` : '—'}</span>
             </div>
             <div className="stat-item">
               <span className="stat-label">Equipment</span>
@@ -147,16 +167,34 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Placeholder: Today's Workout */}
-        <div className="dash-card placeholder-card">
-          <h3>Today's Workout</h3>
-          <p className="placeholder-text">Workout tracking coming soon.</p>
+        {/* Workout Plan Card */}
+        <div className="dash-card">
+          <h3>Training Program</h3>
+          {program ? (
+            <div className="program-preview">
+              <p className="program-preview-title"><strong>{program.name}</strong></p>
+              <p className="program-preview-days">{program.days ? program.days.length : 0} scheduled days</p>
+              <Link to="/workout" className="dash-action-btn">
+                View & Log Workout →
+              </Link>
+            </div>
+          ) : (
+            <div className="program-preview">
+              <p className="placeholder-text">No active program generated yet.</p>
+              <Link to="/workout" className="dash-action-btn">
+                ⚡ Generate AI Plan →
+              </Link>
+            </div>
+          )}
         </div>
 
-        {/* Placeholder: AI Coach */}
-        <div className="dash-card placeholder-card">
+        {/* AI Coach Card */}
+        <div className="dash-card">
           <h3>AI Coach</h3>
-          <p className="placeholder-text">AI coaching coming soon.</p>
+          <p className="placeholder-text">Ask Arc for science-grounded advice based on your workouts and stats.</p>
+          <Link to="/coach" className="dash-action-btn">
+            Chat with Arc Coach →
+          </Link>
         </div>
       </div>
     </div>

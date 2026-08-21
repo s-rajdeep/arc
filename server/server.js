@@ -19,6 +19,8 @@ app.use(express.json());
 app.use('/api/health', require('./routes/health'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/workouts', require('./routes/workouts'));
+app.use('/api/workout-sessions', require('./routes/workoutSessions'));
+app.use('/api/progress', require('./routes/progress'));
 app.use('/api/nutrition', require('./routes/nutrition'));
 app.use('/api/ai', require('./routes/ai'));
 

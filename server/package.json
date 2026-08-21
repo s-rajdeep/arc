@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test-day4.js",
+    "test": "node test-day5.js",
+    "test:day4": "node test-day4.js",
+    "test:day5": "node test-day5.js",
     "start": "node server.js",
     "dev": "node server.js",
     "ingest": "node scripts/ingest.js"

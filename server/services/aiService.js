@@ -1,12 +1,13 @@
 const OpenAI = require('openai');
 const retrievalService = require('./retrievalService');
+const workoutHistoryService = require('./workoutHistoryService');
 
 /**
- * Arc AI Coaching Service (Day 4: RAG-Enhanced)
+ * Arc AI Coaching Service (Day 5: Workout & Progress-Aware RAG)
  * 
  * Provides personalized fitness and nutrition coaching using LLM chat completions
- * grounded in retrieved knowledge from Arc's vector store (MongoDB Atlas / vector similarity).
- * Injects structured user profile data, retrieved scientific evidence, and recent conversation history.
+ * grounded in retrieved knowledge from Arc's vector store (MongoDB Atlas / vector similarity),
+ * user profile, and real logged workout history and exercise performance.
  */
 
 // Initialize OpenAI client lazily
@@ -61,22 +62,26 @@ function formatUserProfileContext(user) {
 }
 
 /**
- * Constructs the system prompt for Arc AI Coach, incorporating both user profile
- * and retrieved evidence from Arc's vector knowledge base.
+ * Constructs the system prompt for Arc AI Coach, incorporating user profile,
+ * retrieved scientific evidence from Arc's vector knowledge base, and recent workout performance.
  * 
  * @param {Object} user - User document from MongoDB
  * @param {Array<Object>} retrievedChunks - Retrieved knowledge chunks from retrievalService
+ * @param {string} [workoutHistoryContext] - Formatted workout history and performance context
  * @returns {string} System prompt string
  */
-function buildSystemPrompt(user, retrievedChunks = []) {
+function buildSystemPrompt(user, retrievedChunks = [], workoutHistoryContext = '') {
   const userContext = formatUserProfileContext(user);
   const retrievedContext = retrievalService.formatRetrievedContext(retrievedChunks);
 
   return `You are Arc, an intelligent, empathetic, and evidence-based AI fitness and nutrition coach.
-Your mission is to provide personalized, actionable, and science-grounded workout and nutrition advice tailored to the user's specific profile and goals.
+Your mission is to provide personalized, actionable, and science-grounded workout and nutrition advice tailored to the user's specific profile, actual workout performance, and goals.
 
 ### Current User Profile:
 ${user ? userContext : 'No user profile is currently set.'}
+
+### Recent Workout History & Logged Performance:
+${workoutHistoryContext || 'No recent workout history recorded.'}
 
 ### Retrieved Fitness & Nutrition Knowledge (Evidence Base):
 ${retrievedContext}
@@ -87,11 +92,11 @@ ${retrievedContext}
    - Do NOT invent facts or scientific findings that contradict the retrieved evidence.
    - If the retrieved context contains relevant guidelines (e.g., protein targets of 1.6–2.2 g/kg, 10–20 weekly sets for volume, 7–9 hours sleep), apply them directly to the user's situation.
    - When the retrieved knowledge is directly relevant, synthesize it naturally in your response without awkward mechanical citations.
-2. **Personalization**:
-   - Always synthesize the retrieved knowledge with the user's individual profile (goal, weight, height, experience level, training days, available equipment, and dietary preferences).
-   - For example, if calculating protein, multiply their actual body weight (kg) by the evidence-based factor (e.g. 1.6–2.2 g/kg) and provide their personalized daily target in grams.
-   - For workout advice, match their available training days per week and equipment.
-   - For nutrition, respect their dietary preferences (e.g., Vegetarian, Vegan, etc.) and restrictions.
+2. **Personalization & Workout History Awareness**:
+   - Always synthesize the retrieved knowledge with the user's individual profile and actual logged workout data.
+   - When the user asks about weight increases, load progression, exercise difficulty, or training adjustments (e.g. "Should I move to 20kg on incline dumbbell press?"), inspect their recent logged performance (actual sets, weights, and reps).
+   - Apply progressive overload principles: if they hit the top of their target rep range across all working sets with good form, encourage a modest load increase (e.g. +2.5 kg or next dumbbell increment); if they struggled to reach the lower bound, recommend consolidating reps or maintaining current weight first.
+   - For nutrition, multiply their actual body weight (kg) by the evidence-based factor (e.g. 1.6–2.2 g/kg) and respect dietary restrictions.
 3. **Handling Domain & Gaps**:
    - If the question is completely outside the realm of fitness, nutrition, and health (e.g., general geography, programming, politics), politely clarify that Arc is a dedicated fitness and nutrition coach and guide them back to fitness topics.
    - If the retrieved knowledge does not cover a specific fitness query, answer based on sound general exercise science principles while acknowledging any uncertainty. Do NOT fabricate fake studies, citations, or URLs.
@@ -164,23 +169,25 @@ function extractSourceAttribution(retrievedChunks) {
 }
 
 /**
- * Generates an AI coach response using RAG retrieval + OpenAI Chat Completions.
+ * Generates an AI coach response using RAG retrieval + Workout History + OpenAI Chat Completions.
  * 
  * Pipeline:
  * 1. Retrieve top-K relevant knowledge chunks for the user's message.
- * 2. Format user profile, retrieved knowledge evidence, and recent conversation history.
- * 3. Construct grounded system prompt.
- * 4. Call LLM for personalized response.
- * 5. Return both the AI text response and verified source attributions.
+ * 2. Retrieve and format recent workout history / exercise performance.
+ * 3. Format user profile, retrieved knowledge evidence, and recent conversation history.
+ * 4. Construct grounded system prompt.
+ * 5. Call LLM for personalized response.
+ * 6. Return both the AI text response and verified source attributions.
  * 
  * @param {Object} options
  * @param {Object} options.user - User document from MongoDB
  * @param {string} options.message - User's current message
  * @param {Array} [options.history] - Optional conversation history
  * @param {Object} [options.retrievalOptions] - Optional overrides for retrieval (topK, threshold)
+ * @param {string} [options.workoutHistoryContext] - Optional pre-formatted workout context
  * @returns {Promise<{ message: string, sources: Array<Object>, retrievedCount: number }>} AI coach response object
  */
-async function generateCoachResponse({ user, message, history = [], retrievalOptions = {} }) {
+async function generateCoachResponse({ user, message, history = [], retrievalOptions = {}, workoutHistoryContext = null }) {
   if (!message || typeof message !== 'string' || message.trim().length === 0) {
     throw new Error('Message cannot be empty.');
   }
@@ -196,12 +203,23 @@ async function generateCoachResponse({ user, message, history = [], retrievalOpt
     retrievedChunks = [];
   }
 
-  // 2. Extract unique source attributions
+  // 2. Retrieve workout history context if not provided
+  let historyContext = workoutHistoryContext;
+  if (historyContext === null && user && user._id) {
+    try {
+      historyContext = await workoutHistoryService.formatWorkoutHistoryForAI(user._id, cleanMessage);
+    } catch (whErr) {
+      console.warn('Workout history context fetch warning:', whErr.message);
+      historyContext = 'Workout history temporarily unavailable.';
+    }
+  }
+
+  // 3. Extract unique source attributions
   const sources = extractSourceAttribution(retrievedChunks);
 
-  // 3. Build grounded prompt and message payload
+  // 4. Build grounded prompt and message payload
   const client = getOpenAIClient();
-  const systemPrompt = buildSystemPrompt(user, retrievedChunks);
+  const systemPrompt = buildSystemPrompt(user, retrievedChunks, historyContext);
   const recentHistory = formatConversationHistory(history);
 
   const messages = [

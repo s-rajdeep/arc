@@ -1,0 +1,548 @@
+.workout-container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+}
+
+.workout-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.workout-header h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary, #f8fafc);
+  margin-bottom: 6px;
+}
+
+.workout-subtitle {
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.95rem;
+  max-width: 600px;
+}
+
+.generate-btn, .primary-btn {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #ffffff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+
+.generate-btn:hover:not(:disabled), .primary-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.generate-btn:disabled, .primary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.workout-loading {
+  text-align: center;
+  padding: 60px 0;
+  color: var(--text-secondary, #94a3b8);
+  font-size: 1.1rem;
+}
+
+.workout-banner {
+  padding: 14px 18px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 0.95rem;
+}
+
+.workout-banner.success {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #4ade80;
+}
+
+.workout-banner.error {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+}
+
+/* Empty Program / No Profile Card */
+.empty-program-card, .no-profile-card {
+  background: var(--surface, #1e293b);
+  border: 1px solid var(--border, #334155);
+  border-radius: 12px;
+  padding: 48px 24px;
+  text-align: center;
+  margin-top: 20px;
+}
+
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 16px;
+}
+
+.empty-program-card h2, .no-profile-card h2 {
+  font-size: 1.4rem;
+  color: var(--text-primary, #f8fafc);
+  margin-bottom: 12px;
+}
+
+.empty-program-card p, .no-profile-card p {
+  color: var(--text-secondary, #94a3b8);
+  max-width: 500px;
+  margin: 0 auto 24px;
+  line-height: 1.5;
+}
+
+.generate-large {
+  padding: 14px 28px;
+  font-size: 1.05rem;
+}
+
+/* Program Meta Card */
+.program-meta-card {
+  background: var(--surface, #1e293b);
+  border: 1px solid var(--border, #334155);
+  border-radius: 12px;
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.program-meta-card h2 {
+  font-size: 1.35rem;
+  color: var(--text-primary, #f8fafc);
+  margin-bottom: 8px;
+}
+
+.meta-pills {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.meta-pills .pill {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border, #334155);
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.start-workout-btn {
+  background: #10b981;
+  color: #ffffff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.start-workout-btn:hover {
+  background: #059669;
+}
+
+/* Day Tabs */
+.day-tabs {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+}
+
+.day-tab {
+  background: var(--surface, #1e293b);
+  border: 1px solid var(--border, #334155);
+  border-radius: 10px;
+  padding: 12px 18px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 140px;
+  transition: all 0.2s ease;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.day-tab:hover {
+  border-color: #3b82f6;
+  color: var(--text-primary, #f8fafc);
+}
+
+.day-tab.active {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: #3b82f6;
+  color: #60a5fa;
+}
+
+.tab-day-num {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.tab-day-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Day Details Card */
+.day-details-card {
+  background: var(--surface, #1e293b);
+  border: 1px solid var(--border, #334155);
+  border-radius: 12px;
+  padding: 24px;
+}
+
+.day-title-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border, #334155);
+  padding-bottom: 16px;
+}
+
+.day-title-bar h3 {
+  font-size: 1.25rem;
+  color: var(--text-primary, #f8fafc);
+  margin-bottom: 4px;
+}
+
+.day-summary {
+  color: var(--text-secondary, #94a3b8);
+  font-size: 0.85rem;
+}
+
+.exercise-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.exercise-card {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--border, #334155);
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.exercise-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.exercise-index {
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.exercise-name {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+}
+
+.exercise-specs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.spec-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-secondary, #94a3b8);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.spec-val {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+}
+
+.exercise-notes-box {
+  background: rgba(234, 179, 8, 0.08);
+  border-left: 3px solid #eab308;
+  padding: 8px 10px;
+  border-radius: 0 6px 6px 0;
+  display: flex;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #fde047;
+  line-height: 1.4;
+}
+
+/* ====================================================
+   ACTIVE WORKOUT SESSION MODE STYLES
+   ==================================================== */
+.active-session-header {
+  background: var(--surface, #1e293b);
+  border: 1px solid var(--border, #334155);
+  border-radius: 12px;
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.live-pill {
+  color: #ef4444;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.active-session-info h2 {
+  font-size: 1.3rem;
+  color: var(--text-primary, #f8fafc);
+  margin-bottom: 6px;
+}
+
+.timer-badge {
+  font-family: monospace;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  padding: 4px 10px;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.active-session-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.cancel-btn {
+  background: transparent;
+  border: 1px solid var(--border, #334155);
+  color: var(--text-secondary, #94a3b8);
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cancel-btn:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+  border-color: #ef4444;
+}
+
+.finish-btn {
+  background: #10b981;
+  color: #ffffff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.finish-btn:hover:not(:disabled) {
+  background: #059669;
+}
+
+.finish-btn.large {
+  padding: 14px 28px;
+  font-size: 1.05rem;
+  width: 100%;
+  max-width: 400px;
+}
+
+.bottom-finish-bar {
+  text-align: center;
+  margin-top: 32px;
+}
+
+.session-exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.session-exercise-card {
+  background: var(--surface, #1e293b);
+  border: 1px solid var(--border, #334155);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.session-exercise-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.session-exercise-header h3 {
+  font-size: 1.15rem;
+  color: var(--text-primary, #f8fafc);
+  margin-bottom: 4px;
+}
+
+.exercise-target-sub {
+  color: #94a3b8;
+  font-size: 0.85rem;
+}
+
+.exercise-cue {
+  background: rgba(234, 179, 8, 0.1);
+  color: #facc15;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+/* Sets Table */
+.sets-table-wrapper {
+  overflow-x: auto;
+}
+
+.sets-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+
+.sets-table th {
+  text-align: left;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  color: #64748b;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border, #334155);
+}
+
+.set-row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  transition: background 0.15s;
+}
+
+.set-row.completed {
+  background: rgba(34, 197, 94, 0.04);
+}
+
+.set-num-cell {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary, #f8fafc);
+  padding: 10px;
+  width: 80px;
+}
+
+.set-input {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--border, #334155);
+  border-radius: 6px;
+  color: #ffffff;
+  padding: 8px 10px;
+  font-size: 0.95rem;
+  width: 110px;
+}
+
+.set-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+}
+
+.check-set-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border, #334155);
+  color: #94a3b8;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.check-set-btn.done {
+  background: rgba(34, 197, 94, 0.15);
+  border-color: #22c55e;
+  color: #4ade80;
+}
+
+.remove-set-btn {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 4px;
+  transition: color 0.2s;
+}
+
+.remove-set-btn:hover {
+  color: #ef4444;
+}
+
+.add-set-bar {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+
+.add-set-btn {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px dashed rgba(59, 130, 246, 0.4);
+  color: #60a5fa;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.add-set-btn:hover {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: #3b82f6;
+}

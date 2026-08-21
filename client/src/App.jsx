@@ -5,6 +5,7 @@ import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import Coach from './pages/Coach';
+import Workout from './pages/Workout';
 import Progress from './pages/Progress';
 import './App.css';
 
@@ -17,6 +18,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/workout" element={<Workout />} />
           <Route path="/coach" element={<Coach />} />
           <Route path="/progress" element={<Progress />} />
         </Routes>

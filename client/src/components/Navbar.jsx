@@ -31,6 +31,9 @@ const Navbar = () => {
             <NavLink to="/profile" className="nav-links" onClick={() => setIsOpen(false)}>Profile</NavLink>
           </li>
           <li className="nav-item">
+            <NavLink to="/workout" className="nav-links" onClick={() => setIsOpen(false)}>Workout</NavLink>
+          </li>
+          <li className="nav-item">
             <NavLink to="/coach" className="nav-links" onClick={() => setIsOpen(false)}>AI Coach</NavLink>
           </li>
           <li className="nav-item">
