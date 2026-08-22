@@ -3,7 +3,9 @@
 //
 // Architecture: React Component → api.js → Express Endpoint → Controller → MongoDB
 
-const API_BASE = '/api';
+const API_BASE = import.meta.env.VITE_API_URL 
+  ? `${import.meta.env.VITE_API_URL.replace(/\/$/, '')}/api` 
+  : '/api';
 
 /**
  * Base fetch wrapper with error handling.
@@ -23,7 +25,7 @@ async function fetchApi(endpoint, options = {}) {
 
     if (!response.ok) {
       // Pass the server's error message if available
-      const error = new Error(data.error || `API error: ${response.status}`);
+      const error = new Error(data.message || data.error || `API error: ${response.status}`);
       error.status = response.status;
       error.data = data;
       throw error;
@@ -59,7 +61,7 @@ export const updateUser = (id, data) =>
 export const deleteUser = (id) =>
   fetchApi(`/users/${id}`, { method: 'DELETE' });
 
-// ── AI Coach (Day 3) ───────────────────────────────────
+// ── AI Coach (Day 3 & Day 4) ────────────────────────────
 
 export const getAiStatus = () => fetchApi('/ai/status');
 
@@ -69,7 +71,7 @@ export const chatWithCoach = (userId, message, history = []) =>
     body: JSON.stringify({ userId, message, history }),
   });
 
-// ── Workouts & Programs (Day 5) ──────────────────────────
+// ── Workouts & Programs (Day 5 & Day 6) ─────────────────
 
 export const generateWorkoutProgram = (userId) =>
   fetchApi('/workouts/generate', {
@@ -117,7 +119,9 @@ export const logWeightEntry = (userId, weight, date = null, notes = '') =>
 export const getWeightHistory = (userId) =>
   fetchApi(`/progress/weight/${encodeURIComponent(userId)}`);
 
-// ── Placeholders for future APIs (Day 6+) ────────────────
+// ── Nutrition Guidelines & Macro Calculation ─────────────
 
-export const getNutrition = () => Promise.resolve([]);
+export const getNutrition = (userId = null) =>
+  fetchApi(`/nutrition${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`);
+
 
