@@ -116,10 +116,20 @@ exports.createSession = async (req, res, next) => {
       notes: notes ? String(notes).trim() : ''
     });
 
+    // 5. Process PR engine to record or update Personal Records
+    let newPRs = [];
+    try {
+      const { processSessionPRs } = require('../services/prService');
+      newPRs = await processSessionPRs(user._id, session._id, validatedExercises);
+    } catch (prErr) {
+      console.warn('PR processing warning:', prErr.message);
+    }
+
     return res.status(201).json({
       success: true,
       message: 'Workout session logged successfully.',
-      session
+      session,
+      newPRs
     });
   } catch (error) {
     console.error('Error logging workout session:', error);

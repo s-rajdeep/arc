@@ -1,25 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { getUserById, chatWithCoach } from '../services/api';
+import { getUserById, chatWithCoach, getWeeklyReview, substituteExercise, askAboutMyData } from '../services/api';
 import './Coach.css';
 
 /**
- * AI Coach Page — Day 6 Polished Coaching Interface
- * 
- * Provides an interactive, personalized chat interface with Arc AI Coach.
- * Integrates:
- * - User physical & goal context
- * - Workout performance history
- * - Scientific RAG knowledge retrieval
- * - Verifiable source citations
+ * AI Coach Page — Enhanced with Weekly Review, Ask About My Data, and Smart Substitution
  */
 
 const QUICK_PROMPTS = [
-  "What should I focus on in today's workout?",
+  "🏆 Generate My Weekly Review",
+  "📊 Why has my bench stalled?",
+  "🏆 What are my recent PRs?",
   "Should I increase my bench weight?",
   "How much protein should I aim for?",
   "How should I improve my recovery?"
 ];
+
 
 const Coach = () => {
   const [user, setUser] = useState(null);

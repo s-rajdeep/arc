@@ -2,14 +2,13 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const WeightEntry = require('../models/WeightEntry');
 const workoutHistoryService = require('../services/workoutHistoryService');
+const { getUserPRs } = require('../services/prService');
 
 /**
  * Progress Controller
- * 
- * Manages user progress summaries, body weight logging & history tracking.
  */
 
-// GET /api/progress/:userId — Get aggregated progress dashboard data
+// GET /api/progress/:userId — Get aggregated progress dashboard data + PRs
 exports.getProgress = async (req, res, next) => {
   try {
     const userId = req.params.userId || req.query.userId;
@@ -22,10 +21,14 @@ exports.getProgress = async (req, res, next) => {
     }
 
     const progress = await workoutHistoryService.getProgressSummary(userId.trim());
+    const prs = await getUserPRs(userId.trim());
 
     return res.status(200).json({
       success: true,
-      progress
+      progress: {
+        ...progress,
+        personalRecords: prs
+      }
     });
   } catch (error) {
     console.error('Error fetching progress data:', error);
@@ -33,6 +36,30 @@ exports.getProgress = async (req, res, next) => {
       success: false,
       error: error.message || 'Failed to retrieve progress data.'
     });
+  }
+};
+
+// GET /api/progress/prs/:userId — Get user PR records
+exports.getPRs = async (req, res, next) => {
+  try {
+    const userId = req.params.userId || req.query.userId;
+
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId.trim())) {
+      return res.status(400).json({
+        success: false,
+        error: 'Valid User ID is required.'
+      });
+    }
+
+    const prs = await getUserPRs(userId.trim());
+
+    return res.status(200).json({
+      success: true,
+      count: prs.length,
+      prs
+    });
+  } catch (err) {
+    next(err);
   }
 };
 
@@ -118,3 +145,4 @@ exports.getWeightHistory = async (req, res, next) => {
     });
   }
 };
+

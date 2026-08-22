@@ -3,7 +3,8 @@ const router = express.Router();
 const {
   getProgress,
   logWeight,
-  getWeightHistory
+  getWeightHistory,
+  getPRs
 } = require('../controllers/progressController');
 
 // POST /api/progress/weight — Log a new body weight entry
@@ -11,6 +12,9 @@ router.post('/weight', logWeight);
 
 // GET /api/progress/weight/:userId — Retrieve weight history
 router.get('/weight/:userId', getWeightHistory);
+
+// GET /api/progress/prs/:userId — Get personal records
+router.get('/prs/:userId', getPRs);
 
 // GET /api/progress/:userId — Get progress summary
 router.get('/:userId', getProgress);

@@ -69,7 +69,7 @@ const Navbar = () => {
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
             <span className="nav-icon">🤖</span>
-            <span>AI Coach</span>
+            <span>Coach</span>
           </NavLink>
 
           <NavLink 
@@ -81,11 +81,35 @@ const Navbar = () => {
           </NavLink>
 
           <NavLink 
+            to="/routines" 
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">📋</span>
+            <span>Routines</span>
+          </NavLink>
+
+          <NavLink 
+            to="/exercises" 
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">📚</span>
+            <span>Exercises</span>
+          </NavLink>
+
+          <NavLink 
             to="/progress" 
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
             <span className="nav-icon">📈</span>
             <span>Progress</span>
+          </NavLink>
+
+          <NavLink 
+            to="/nutrition" 
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">🥗</span>
+            <span>Nutrition</span>
           </NavLink>
 
           <NavLink 
@@ -104,6 +128,14 @@ const Navbar = () => {
               </>
             )}
           </NavLink>
+
+          <NavLink 
+            to="/auth" 
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">🔐</span>
+            <span>Account</span>
+          </NavLink>
         </nav>
       </div>
     </header>
@@ -111,4 +143,5 @@ const Navbar = () => {
 };
 
 export default Navbar;
+
 

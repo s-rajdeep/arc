@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
   name: {
@@ -7,10 +8,27 @@ const userSchema = new mongoose.Schema({
     trim: true,
     maxlength: [100, 'Name cannot exceed 100 characters']
   },
+  email: {
+    type: String,
+    unique: true,
+    sparse: true,
+    lowercase: true,
+    trim: true
+  },
+  password: {
+    type: String,
+    minlength: 6,
+    select: false // Do not return password by default
+  },
   age: {
     type: Number,
     min: [13, 'Must be at least 13 years old'],
     max: [120, 'Age must be realistic']
+  },
+  gender: {
+    type: String,
+    enum: ['Male', 'Female', 'Non-binary', 'Prefer not to say'],
+    default: 'Prefer not to say'
   },
   height: {
     type: Number,
@@ -24,7 +42,7 @@ const userSchema = new mongoose.Schema({
   },
   goal: {
     type: String,
-    enum: ['Muscle Gain', 'Fat Loss', 'Maintenance', 'Strength', 'General Fitness'],
+    enum: ['Muscle Gain', 'Fat Loss', 'Maintenance', 'Strength', 'General Fitness', 'Endurance'],
     default: 'General Fitness'
   },
   experience: {
@@ -49,9 +67,47 @@ const userSchema = new mongoose.Schema({
   dietaryRestrictions: {
     type: String,
     default: ''
+  },
+  // Health & Safety Constraints (Feature 16)
+  healthConstraints: {
+    injuries: [{
+      bodyPart: { type: String, required: true }, // e.g. "Lower Back", "Shoulder", "Knee"
+      description: { type: String },
+      severity: { type: String, enum: ['Mild', 'Moderate', 'Severe'], default: 'Moderate' },
+      restrictedMovements: [String] // e.g. ["Overhead Pressing", "Deep Squats", "Heavy Axial Loading"]
+    }],
+    diagnosedConditions: [{
+      name: { type: String, required: true }, // e.g. "Lumbar Disc Herniation", "Patellar Tendinopathy", "Hypertension"
+      notes: { type: String },
+      contraindications: [String]
+    }],
+    movementLimitations: [String], // e.g. "Limited Shoulder Mobility", "Ankle Dorsiflexion restriction"
+    precautions: [String]
+  },
+  activeRoutineId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Routine',
+    default: null
   }
 }, {
   timestamps: true
 });
 
+// Encrypt password using bcrypt before saving if modified
+userSchema.pre('save', async function () {
+  if (!this.isModified('password') || !this.password) {
+    return;
+  }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+});
+
+// Match user entered password to hashed password in database
+userSchema.methods.matchPassword = async function (enteredPassword) {
+  if (!this.password) return false;
+  return await bcrypt.compare(enteredPassword, this.password);
+};
+
 module.exports = mongoose.model('User', userSchema);
+
+

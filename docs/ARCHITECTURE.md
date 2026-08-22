@@ -1,39 +1,77 @@
 # Arc System Architecture & Technical Specifications
 
-> **Comprehensive architectural specification for Arc: An AI-Powered Fitness & Nutrition Coach with Evidence-Based Retrieval-Augmented Generation (RAG) and Closed-Loop Workout Personalization.**
+> **Comprehensive architectural specification for Arc: An Authenticated, Safety-Aware, Adaptive AI Fitness & Nutrition Platform with Evidence-Based RAG, PR Engine, Standardized Exercise Catalog, Saved Training Splits, and Closed-Loop Performance Progression.**
 
 ---
 
 ## 1. System Overview & Core Personalization Pipeline
 
-Arc solves the problem of generic, non-contextual fitness and nutrition advice by combining four distinct information streams into a single evidence-grounded inference engine:
+Arc integrates user identity, physical metrics, health constraints, exercise catalogs, saved splits, and actual workout session logs into a safety-grounded context engine:
 
-```
-┌────────────────────────────────────────────────────────────────────────────────────────┐
-│                                 ARC CONTEXT ENGINE                                     │
-├───────────────────┬───────────────────┬─────────────────────────┬──────────────────────┤
-│ 1. User Profile   │ 2. Workout History│ 3. RAG Knowledge Base   │ 4. Conversation      │
-│ • Age, Weight     │ • Logged Sessions │ • Exercise Science      │ • Last 8 Turns       │
-│ • Goal & Exp      │ • Actual Sets     │ • Nutrition Guidelines  │ • Multi-turn Context │
-│ • Equipment       │ • Weight × Reps   │ • Peer-reviewed Chunks  │ • User Queries       │
-└─────────┬─────────┴─────────┬─────────┴────────────┬────────────┴──────────┬───────────┘
-          │                   │                      │                       │
-          └───────────────────┴──────────┬───────────┴───────────────────────┘
-                                         ▼
-                         Prompt Construction & Grounding
-                               (aiService.js)
-                                         ▼
-                      OpenAI LLM (gpt-4o-mini / JSON Mode)
-                                         ▼
-                    ┌────────────────────────────────────────┐
-                    │ • Personalized Workout Programs        │
-                    │ • Contextual Progressive Overload      │
-                    │ • Grounded Scientific Citations        │
-                    └───────────────────┬────────────────────┘
-                                        ▼
-                   User Trains & Logs Actual Sets in App
-                                        ▼
-                  MongoDB Storage (Closes Personalization Loop)
+```text
+                         ARC
+                          │
+                  Authentication (JWT)
+                          │
+                          ▼
+                    User Account
+                          │
+             ┌────────────┼─────────────┐
+             │            │             │
+             ▼            ▼             ▼
+          Profile     Health Data    Preferences
+             │            │             │
+             └────────────┼─────────────┘
+                          │
+          ┌───────────────┼────────────────┐
+          │               │                │
+          ▼               ▼                ▼
+     Exercise DB     Saved Routines    Performance DB
+          │               │                │
+          └───────────────┼────────────────┘
+                          │
+                          ▼
+                   Workout Engine
+                          │
+                          ▼
+                  Live Workout Session
+                          │
+                          ▼
+                 Logged Performance
+                          │
+             ┌────────────┼─────────────┐
+             │            │             │
+             ▼            ▼             ▼
+            PRs       Analytics      Exercise History
+             │            │             │
+             └────────────┼─────────────┘
+                          │
+                          ▼
+                    AI Context Engine
+                          │
+          ┌───────────────┼────────────────┐
+          │               │                │
+          ▼               ▼                ▼
+    Fitness RAG      Health/Safety RAG   Conversation
+          │               │                │
+          └───────────────┼────────────────┘
+                          │
+                          ▼
+                   Safety Constraint
+                       Engine
+                          │
+                          ▼
+                         LLM
+                          │
+          ┌───────────────┼────────────────┐
+          │               │                │
+          ▼               ▼                ▼
+    AI Coaching     Adaptive Workout    Weekly Review
+                          │
+                          ▼
+                     User trains
+                          │
+                          └──────→ New data
 ```
 
 ---
@@ -42,9 +80,9 @@ Arc solves the problem of generic, non-contextual fitness and nutrition advice b
 
 ### 2.1 Client Layer (Frontend React SPA)
 * **Framework**: React 19 with Vite 8 bundler.
-* **Routing**: React Router v7 client-side SPA routing (`/dashboard`, `/profile`, `/workout`, `/coach`, `/progress`).
-* **Design System**: Vanilla CSS custom properties (`--bg-primary`, `--accent-cyan`, `--gradient-primary`), dark mode surfaces, accessible contrast ratios, and glassmorphism cards.
-* **State & Storage**: Component-level state with `localStorage` persistence for active user session identity (`arc_user_id`).
+* **Routing**: React Router v7 client-side SPA routing (`/dashboard`, `/coach`, `/workout`, `/routines`, `/exercises`, `/progress`, `/nutrition`, `/profile`, `/auth`).
+* **Design System**: Vanilla CSS tokens (`--bg-surface`, `--accent-cyan`, `--gradient-primary`), dark mode surfaces, accessible contrast ratios, and glassmorphism cards.
+* **State & Authentication**: JWT Bearer token stored in `localStorage` (`arc_auth_token`) and active user ID (`arc_user_id`).
 * **API Client**: [client/src/services/api.js](file:///Users/rajdeep/Documents/Project%20S/arc/client/src/services/api.js) — centralized HTTP wrapper with environment-aware `VITE_API_URL` handling and unified error propagation.
 
 ### 2.2 Server Layer (Node.js & Express REST API)
@@ -52,164 +90,65 @@ Arc solves the problem of generic, non-contextual fitness and nutrition advice b
 * **Middleware**:
   * `cors()`: Cross-Origin Resource Sharing.
   * `express.json()`: JSON body parsing.
-  * `errorHandler.js`: Centralized error middleware concealing internal stack traces in production.
+  * `middleware/auth.js`: JWT token verification and user ownership enforcement.
+  * `middleware/errorHandler.js`: Centralized error middleware concealing internal stack traces in production.
   * `express.static`: Serves production React build assets in single-container deployment mode.
 * **Modular Routing**:
   * `/api/health`: Health status & timestamp.
+  * `/api/auth`: Register, login, session validation, and health constraint updates.
   * `/api/users`: Profile creation, retrieval, updates, and deletion.
-  * `/api/ai`: Grounded chat completions, vector retrieval, and RAG status.
-  * `/api/workouts`: AI workout program generation and retrieval.
-  * `/api/workout-sessions`: Live session logging and exercise performance queries.
-  * `/api/progress`: Body weight check-ins and aggregated consistency metrics.
-  * `/api/nutrition`: Evidence-based macronutrient targets calculation.
+  * `/api/exercises`: Standard exercise catalog, filters, exercise history, and PR stats.
+  * `/api/routines`: Saved splits (PPL, Upper/Lower, custom), duplicate, and activation.
+  * `/api/ai`: Grounded chat, in-session substitution, weekly review, and "Ask About My Data".
+  * `/api/workouts`: AI workout generation and retrieval.
+  * `/api/workout-sessions`: Live session logging and set validation.
+  * `/api/progress`: Body weight check-ins, PR timelines, and consistency analytics.
+  * `/api/nutrition`: Macro calculations and College Mess Assistant.
 
 ### 2.3 Database & Vector Store Layer (MongoDB & MongoDB Atlas)
 * **Driver**: Mongoose 9 ODM with strict schema validation.
 * **Collections**:
-  1. `users`: Demographic, physical metrics, training schedule, and equipment constraints.
-  2. `workoutprograms`: Multi-day structured AI-generated workout routines.
-  3. `workoutsessions`: Actual completed training sessions and set-by-set logs (weight kg, reps).
-  4. `weightentries`: Historical body weight entries with date timestamps and notes.
-  5. `knowledgechunks`: Vectorized exercise science and nutrition chunks (1536-dim embeddings).
+  1. `users`: Auth credentials, physical metrics, training schedule, and sensitive health constraints.
+  2. `exercises`: Standard exercise catalog with movement patterns, cues, and contraindications.
+  3. `routines`: Saved multi-day training splits and templates.
+  4. `workoutprograms`: Multi-day structured AI-generated workout routines.
+  5. `workoutsessions`: Actual completed training sessions and set-by-set logs (weight kg, reps).
+  6. `personalrecords`: Deterministic PR records (Heaviest Weight, Est. 1RM, Best Volume).
+  7. `weightentries`: Historical body weight entries with date timestamps and notes.
+  8. `knowledgechunks`: Vectorized fitness and clinical safety chunks (1536-dim embeddings).
 
 ---
 
-## 3. Database Schema Models
+## 3. Detailed Subsystem Specifications
 
-### User Model (`models/User.js`)
-```javascript
-{
-  name: { type: String, required: true, trim: true },
-  email: { type: String, lowercase: true, trim: true },
-  age: { type: Number, min: 13, max: 120 },
-  gender: { type: String, enum: ['Male', 'Female', 'Non-binary', 'Prefer not to say'] },
-  height: { type: Number, min: 50, max: 300 }, // cm
-  weight: { type: Number, min: 20, max: 500 }, // kg
-  goal: { type: String, enum: ['Muscle Gain', 'Fat Loss', 'Strength', 'Endurance', 'General Fitness'] },
-  experience: { type: String, enum: ['Beginner', 'Intermediate', 'Advanced'] },
-  daysPerWeek: { type: Number, min: 1, max: 7, default: 3 },
-  equipment: [{ type: String }],
-  diet: { type: String, default: 'No Preference' },
-  notes: { type: String },
-  createdAt: { type: Date, default: Date.now }
-}
-```
+### 3.1 Authentication & Cross-Device Access
+* Passwords hashed using `bcryptjs` with salt factor 10.
+* Stateless, signed JWT tokens signed with server secret (`HS256`).
+* User ownership verified on every user-dependent request (`requireOwnership` in `auth.js`).
 
-### WorkoutProgram Model (`models/WorkoutProgram.js`)
-```javascript
-{
-  userId: { type: ObjectId, ref: 'User', required: true, index: true },
-  name: { type: String, required: true },
-  goal: { type: String },
-  daysPerWeek: { type: Number },
-  experience: { type: String },
-  equipment: [{ type: String }],
-  source: { type: String, enum: ['AI-Generated', 'Manual', 'Template'], default: 'AI-Generated' },
-  isActive: { type: Boolean, default: true },
-  days: [{
-    dayNumber: { type: Number, required: true },
-    name: { type: String, required: true },
-    exercises: [{
-      name: { type: String, required: true },
-      sets: { type: Number, required: true, min: 1 },
-      targetReps: { type: String, required: true },
-      restSeconds: { type: Number, default: 90 },
-      notes: { type: String }
-    }]
-  }],
-  createdAt: { type: Date, default: Date.now }
-}
-```
+### 3.2 Standard Exercise Database (`models/Exercise.js`)
+* Standard catalog of 24+ foundational movements.
+* Indexed by `category`, `equipment`, and `movementPattern`.
+* Includes technique cues, safety notes, and medical contraindications.
 
-### WorkoutSession Model (`models/WorkoutSession.js`)
-```javascript
-{
-  userId: { type: ObjectId, ref: 'User', required: true, index: true },
-  workoutProgramId: { type: ObjectId, ref: 'WorkoutProgram' },
-  workoutDayName: { type: String, required: true },
-  date: { type: Date, default: Date.now, index: true },
-  durationMinutes: { type: Number, default: 0 },
-  exercises: [{
-    exerciseName: { type: String, required: true },
-    sets: [{
-      setNumber: { type: Number, required: true },
-      weight: { type: Number, required: true, min: 0 }, // kg
-      reps: { type: Number, required: true, min: 0 },
-      completed: { type: Boolean, default: true }
-    }],
-    notes: { type: String }
-  }]
-}
-```
+### 3.3 Saved Routines & Training Splits (`models/Routine.js`)
+* Support for PPL, Upper/Lower, Full Body, and Custom splits.
+* Full CRUD + duplicate + activate capabilities.
+* Direct integration with the Live Workout Session Engine.
 
-### WeightEntry Model (`models/WeightEntry.js`)
-```javascript
-{
-  userId: { type: ObjectId, ref: 'User', required: true, index: true },
-  weight: { type: Number, required: true, min: 20, max: 500 }, // kg
-  date: { type: Date, default: Date.now, index: true },
-  notes: { type: String, default: '' }
-}
-```
+### 3.4 PR & Statistics Engine (`services/prService.js`)
+* Real-time PR detection upon session logging.
+* Calculates Heaviest Load, Best Reps, Best Volume Set, and Estimated 1RM via Epley formula:
+  $$\text{1RM} = \text{Weight} \times \left(1 + \frac{\text{Reps}}{30}\right)$$
 
-### KnowledgeChunk Model (`models/KnowledgeChunk.js`)
-```javascript
-{
-  docId: { type: String, required: true, index: true },
-  title: { type: String, required: true },
-  category: { type: String, enum: ['training', 'nutrition', 'recovery', 'safety'], required: true, index: true },
-  topic: { type: String },
-  chunkIndex: { type: Number, required: true },
-  totalChunks: { type: Number, required: true },
-  text: { type: String, required: true },
-  embedding: { type: [Number], required: true }, // 1536 float elements
-  source: { type: String },
-  sourceUrl: { type: String },
-  createdAt: { type: Date, default: Date.now }
-}
-```
+### 3.5 Adaptive Workout Progression (`services/progressionService.js`)
+* Evidence-based Double Progression evaluation comparing actual logged reps vs. planned rep ranges.
+* Determines when to increase load (+2.5kg / +5kg), progress reps, or consider deloads.
 
----
+### 3.6 Safety Constraint Engine & Medical Safety RAG (`services/safetyConstraintEngine.js`)
+* Curated clinical safety documents for Lumbar Spine, Shoulder Impingement, Knee Tendinopathy, and Hernia safety.
+* Pre-generation and post-generation workout filtering: Contraindicated movements are automatically substituted with safe alternatives before the workout reaches the user.
+* Strict medical disclaimers preventing unauthorized diagnostic claims.
 
-## 4. The RAG Knowledge Engine
-
-### 4.1 Ingestion Pipeline
-1. **Curated Research**: Stored in `server/data/knowledge/` as Markdown documents with YAML frontmatter containing verifiable DOI/URL citations.
-2. **Sentence-Aware Chunking (`chunkingService.js`)**: Splits text into 100–250 word overlapping chunks along sentence boundaries to preserve syntactic meaning.
-3. **Embeddings (`embeddingService.js`)**: Generates 1536-dimensional embeddings using OpenAI `text-embedding-3-small`.
-4. **Vector Storage**: Upserts vectors and metadata into the `knowledgechunks` collection.
-
-### 4.2 Retrieval & Grounding Pipeline
-1. **Query Vectorization**: The incoming user query is embedded into a query vector.
-2. **Cosine Similarity Search (`retrievalService.js`)**:
-   $$\text{similarity} = \frac{\mathbf{A} \cdot \mathbf{B}}{\|\mathbf{A}\|_2 \|\mathbf{B}\|_2}$$
-3. **Threshold Filtering & Deduplication**: Discards chunks below a similarity threshold (0.20) to filter off-topic questions. Deduplicates multiple chunks from the same document.
-4. **Context Injection**: Top relevant chunks are formatted into an evidence block and injected into the LLM system prompt.
-5. **Transparent Source Attribution**: Returned to the client as clean metadata badges (Title, Category, Publication URL).
-
----
-
-## 5. End-to-End Data Flow Sequence
-
-```
-1. User types message in Coach UI ("Should I increase my bench press weight?")
-   │
-2. Client sends POST /api/ai/chat { userId, message, history }
-   │
-3. Express Server triggers aiController.js
-   ├── a. Fetch User Profile from MongoDB (Goal: Muscle Gain, Experience: Intermediate)
-   ├── b. Fetch Workout History via workoutHistoryService.js (Bench Press: 80kg×8, 82.5kg×8, 85kg×7)
-   ├── c. Query RAG vector knowledge base for progressive overload & bench mechanics
-   └── d. Assemble dynamic Grounded Prompt:
-          • Profile block
-          • Performance metrics block
-          • Science evidence block
-          • Anti-hallucination & grounding constraints
-          • Conversation history (last 8 turns)
-   │
-4. OpenAI gpt-4o-mini processes request and returns tailored coaching advice
-   │
-5. Server extracts response + source citations and returns HTTP 200 JSON
-   │
-6. Client UI renders assistant message + expandable Evidence Source chips
-```
+### 3.7 Nutrition & College Mess Assistant (`services/nutritionService.js`)
+* Portion and macro distribution estimator for user-selected cafeteria items (*Rice, Dal, Paneer, Eggs, Curd, etc.*) tailored to protein goals (~2.0 g/kg) and caloric targets.

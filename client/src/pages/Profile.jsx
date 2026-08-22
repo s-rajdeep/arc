@@ -159,7 +159,10 @@ const Profile = () => {
         daysPerWeek: Number(form.daysPerWeek),
         equipment: form.equipment.length > 0 ? form.equipment : ['Standard Gym'],
         diet: form.diet,
-        dietaryRestrictions: form.dietaryRestrictions ? form.dietaryRestrictions.trim() : ''
+        dietaryRestrictions: form.dietaryRestrictions ? form.dietaryRestrictions.trim() : '',
+        healthConstraints: form.healthNotes ? {
+          injuries: [{ bodyPart: form.healthNotes, description: form.healthNotes }]
+        } : undefined
       };
 
       const userId = localStorage.getItem('arc_user_id');
@@ -186,6 +189,7 @@ const Profile = () => {
       }, 4000);
     }
   };
+
 
   const handleResetUser = () => {
     if (window.confirm('Reset demo profile session? This will allow you to create a fresh user profile.')) {
@@ -435,6 +439,33 @@ const Profile = () => {
             </div>
           </div>
         </section>
+
+        {/* Section 4: Health & Safety Constraints (Feature 16) */}
+        <section className="profile-card-section health-safety-section">
+          <div className="section-head">
+            <span className="section-icon">🛡️</span>
+            <div>
+              <h2>Health & Safety Constraints</h2>
+              <p>Disclose physical limitations. Arc automatically substitutes contraindicated exercises to keep you safe.</p>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="injuries">Injuries & Joint Limitations</label>
+            <input
+              id="injuries"
+              type="text"
+              className="input-field"
+              placeholder="e.g. Lower back herniation L4-L5, Shoulder impingement, Patellar tendinitis"
+              value={form.healthNotes || ''}
+              onChange={(e) => setForm(prev => ({ ...prev, healthNotes: e.target.value }))}
+            />
+            <span className="health-hint">
+              Arc's Safety Constraint Engine automatically flags and substitutes high-risk exercises (e.g. heavy axial squats or overhead pressing).
+            </span>
+          </div>
+        </section>
+
 
         {/* Submit Actions */}
         <div className="profile-actions-bar">

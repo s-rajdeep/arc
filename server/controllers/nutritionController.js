@@ -1,15 +1,12 @@
 const User = require('../models/User');
+const { generateMessMealRecommendation } = require('../services/nutritionService');
 
 /**
  * Get evidence-based nutrition guidelines and personalized macro recommendations.
- * Grounded in sports nutrition science:
- * - Protein: 1.6 - 2.2 g/kg total body mass for resistance-trained individuals (Morton et al., 2018).
- * - Fats: 20-30% of total energy intake (0.8 - 1.0 g/kg minimum for hormonal health).
- * - Carbohydrates: Primary substrate for high-intensity muscular work (3 - 5 g/kg baseline).
  */
 exports.getNutrition = async (req, res, next) => {
   try {
-    const { userId } = req.query;
+    const userId = req.query.userId || (req.user ? req.user._id : null);
     let personalized = null;
 
     if (userId) {
@@ -19,12 +16,10 @@ exports.getNutrition = async (req, res, next) => {
         const proteinTargetGrams = Math.round(weightKg * 2.0); // 2.0 g/kg standard
         const fatTargetGrams = Math.max(50, Math.round(weightKg * 0.9));
         
-        // Estimated TDEE baseline (Mifflin-St Jeor estimate or standard multiplier)
         let multiplier = 1.35;
         if (user.daysPerWeek >= 4) multiplier = 1.55;
         if (user.daysPerWeek >= 6) multiplier = 1.725;
 
-        // Baseline BMR estimate
         const bmrEstimate = user.gender === 'Female' 
           ? (10 * weightKg) + (6.25 * (user.height || 165)) - (5 * (user.age || 25)) - 161
           : (10 * weightKg) + (6.25 * (user.height || 175)) - (5 * (user.age || 25)) + 5;
@@ -33,9 +28,9 @@ exports.getNutrition = async (req, res, next) => {
         let targetCalories = maintenanceCalories;
 
         if (user.goal === 'Fat Loss' || user.goal === 'Weight Loss') {
-          targetCalories = Math.round(maintenanceCalories - 400); // Sustainable 300-500 kcal deficit
+          targetCalories = Math.round(maintenanceCalories - 400);
         } else if (user.goal === 'Muscle Gain' || user.goal === 'Hypertrophy') {
-          targetCalories = Math.round(maintenanceCalories + 300); // 250-350 kcal surplus
+          targetCalories = Math.round(maintenanceCalories + 300);
         }
 
         const proteinCalories = proteinTargetGrams * 4;
@@ -78,4 +73,45 @@ exports.getNutrition = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * @desc    Get College Mess / Cafeteria meal breakdown based on available foods
+ * @route   POST /api/nutrition/mess-assistant
+ * @access  Public / Protected
+ */
+exports.getMessMealRecommendation = async (req, res, next) => {
+  try {
+    const { availableFoods, userId } = req.body;
+
+    let userWeight = 75;
+    let userGoal = 'Muscle Gain';
+    let diet = 'No Preference';
+
+    const resolvedUserId = userId || (req.user ? req.user._id : null);
+    if (resolvedUserId) {
+      const user = await User.findById(resolvedUserId);
+      if (user) {
+        if (user.weight) userWeight = user.weight;
+        if (user.goal) userGoal = user.goal;
+        if (user.diet) diet = user.diet;
+      }
+    }
+
+    const result = generateMessMealRecommendation({
+      availableFoods,
+      userWeightKg: userWeight,
+      userGoal,
+      dietaryPreference: diet
+    });
+
+    if (!result.success) {
+      return res.status(400).json(result);
+    }
+
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
 

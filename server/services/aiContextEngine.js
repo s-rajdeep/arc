@@ -1,0 +1,114 @@
+const User = require('../models/User');
+const Routine = require('../models/Routine');
+const { retrieveRelevantChunks } = require('./retrievalService');
+const { getRecentWorkoutContext } = require('./workoutHistoryService');
+const { getUserDataSnapshot, formatDataSnapshotForPrompt } = require('./dataQueryService');
+const { buildSafetyPromptInstructions } = require('./safetyConstraintEngine');
+
+/**
+ * Modular Context Assembly Engine
+ */
+exports.assembleAIContext = async ({ userId, message, isDataQuery = false }) => {
+  let profileContext = '';
+  let healthSafetyContext = '';
+  let historyContext = '';
+  let dataSnapshotContext = '';
+  let routineContext = '';
+  let evidenceContext = '';
+  let sources = [];
+
+  let user = null;
+  if (userId) {
+    user = await User.findById(userId);
+  }
+
+  // 1. User Profile Context
+  if (user) {
+    const profileParts = [
+      `• Name: ${user.name}`,
+      `• Goal: ${user.goal || 'General Fitness'}`,
+      `• Experience Level: ${user.experience || 'Beginner'}`,
+      `• Training Frequency: ${user.daysPerWeek || 3} days/week`,
+      `• Dietary Preference: ${user.diet || 'No Preference'}`
+    ];
+    if (user.age) profileParts.push(`• Age: ${user.age}`);
+    if (user.height) profileParts.push(`• Height: ${user.height} cm`);
+    if (user.weight) profileParts.push(`• Body Weight: ${user.weight} kg`);
+    if (user.equipment && user.equipment.length > 0) {
+      profileParts.push(`• Available Equipment: ${user.equipment.join(', ')}`);
+    }
+
+    profileContext = `=== USER PROFILE ===\n${profileParts.join('\n')}\n====================`;
+
+    // 2. Health & Safety Constraints
+    if (user.healthConstraints) {
+      healthSafetyContext = buildSafetyPromptInstructions(user.healthConstraints);
+    }
+
+    // 3. Active Routine
+    const activeRoutine = await Routine.findOne({ userId, isActive: true });
+    if (activeRoutine) {
+      const dayNames = activeRoutine.days.map(d => `${d.name} (${d.exercises.length} exercises)`).join(', ');
+      routineContext = `=== ACTIVE SAVED ROUTINE ===\n• Split: ${activeRoutine.name} (${activeRoutine.splitType})\n• Scheduled Days: ${dayNames}\n============================`;
+    }
+
+    // 4. Relevant Workout Performance History
+    try {
+      historyContext = await getRecentWorkoutContext(userId, message);
+    } catch (err) {
+      console.error('Error fetching workout history context:', err);
+    }
+
+    // 5. Data Snapshot for "Ask About My Data" or performance queries
+    const isDataQuestion = isDataQuery || 
+      /bench|squat|deadlift|pr|progress|stalled|improve|volume|consistent|consistency|month|week|trend|data/i.test(message);
+
+    if (isDataQuestion) {
+      try {
+        const snapshot = await getUserDataSnapshot(userId);
+        dataSnapshotContext = formatDataSnapshotForPrompt(snapshot);
+      } catch (err) {
+        console.error('Error creating data snapshot:', err);
+      }
+    }
+  }
+
+  // 6. RAG Knowledge Retrieval (Fitness + Safety)
+  try {
+    const retrieval = await retrieveRelevantChunks(message, 3);
+    if (retrieval && retrieval.formattedContext) {
+      evidenceContext = retrieval.formattedContext;
+      sources = retrieval.sources || [];
+    }
+  } catch (err) {
+    console.error('Error retrieving RAG knowledge chunks:', err);
+  }
+
+  // Assemble Master System Prompt
+  const promptSections = [
+    `You are Arc, an elite, evidence-based AI fitness and nutrition coach.
+You provide intelligent, individualized, science-backed guidance grounded in peer-reviewed exercise science and sports nutrition.
+
+BEHAVIORAL GUIDELINES:
+1. Always ground advice in the user's actual profile, active routine, and logged workout history.
+2. If the user asks about progress, refer specifically to their actual logged weights and reps.
+3. If health constraints are present, prioritize safety, explain contraindications gently, and never give dangerous advice.
+4. Arc is an AI coach, NOT a medical doctor. Never diagnose illnesses or claim medical clearance.
+5. Provide clear, direct, actionable, and encouraging coaching advice.`
+  ];
+
+  if (profileContext) promptSections.push(profileContext);
+  if (healthSafetyContext) promptSections.push(healthSafetyContext);
+  if (routineContext) promptSections.push(routineContext);
+  if (dataSnapshotContext) promptSections.push(dataSnapshotContext);
+  if (historyContext) promptSections.push(historyContext);
+  if (evidenceContext) promptSections.push(evidenceContext);
+
+  const systemPrompt = promptSections.join('\n\n');
+
+  return {
+    systemPrompt,
+    sources,
+    user
+  };
+};

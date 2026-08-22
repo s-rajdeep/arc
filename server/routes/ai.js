@@ -1,12 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const { chat, getStatus } = require('../controllers/aiController');
+const { chat, getStatus, substitute, getWeeklyReview, askAboutMyData } = require('../controllers/aiController');
+const { optionalAuth } = require('../middleware/auth');
 
-// GET /api/ai — AI service status
-router.get('/', getStatus);
+router.post('/chat', optionalAuth, chat);
 router.get('/status', getStatus);
-
-// POST /api/ai/chat — Personalized chat with Arc AI coach
-router.post('/chat', chat);
+router.post('/substitute', optionalAuth, substitute);
+router.post('/weekly-review', optionalAuth, getWeeklyReview);
+router.post('/ask-data', optionalAuth, askAboutMyData);
 
 module.exports = router;

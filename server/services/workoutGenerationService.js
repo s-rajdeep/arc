@@ -362,6 +362,13 @@ Include exactly ${user.daysPerWeek || 3} workout days. Choose exercises strictly
     programData = validateWorkoutProgramData(fallbackRaw);
   }
 
+  // Safety Constraint Engine: Filter and substitute contraindicated movements based on user health limitations
+  const { filterWorkoutCandidate } = require('./safetyConstraintEngine');
+  if (user.healthConstraints) {
+    const safetyResult = filterWorkoutCandidate(programData, user.healthConstraints);
+    programData = safetyResult.workout;
+  }
+
   // 3. Deactivate any previous active programs for this user
   await WorkoutProgram.updateMany({ userId: user._id, isActive: true }, { isActive: false });
 
@@ -385,3 +392,4 @@ module.exports = {
   validateWorkoutProgramData,
   generateDeterministicFallbackProgram
 };
+

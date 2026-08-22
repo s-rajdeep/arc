@@ -2,20 +2,18 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const KnowledgeChunk = require('../models/KnowledgeChunk');
 const aiService = require('../services/aiService');
+const { findExerciseSubstitute } = require('../services/substitutionService');
 
 /**
- * AI Controller (Day 4: RAG-Integrated)
- * 
- * Handles incoming chat requests from the frontend, verifies user identity against MongoDB,
- * performs knowledge retrieval, and delegates personalized coaching response generation to the AI service.
+ * AI Controller
  */
 
-// POST /api/ai/chat — Chat with Arc AI coach (with RAG retrieval & source attribution)
+// POST /api/ai/chat — Chat with Arc AI coach (with RAG retrieval, workout history, health constraints & sources)
 exports.chat = async (req, res, next) => {
   try {
-    const { userId, message, history } = req.body;
+    const userId = req.body.userId || (req.user ? req.user._id.toString() : null);
+    const { message, history } = req.body;
 
-    // 1. Validate request payload
     if (!userId || typeof userId !== 'string' || userId.trim().length === 0) {
       return res.status(400).json({
         success: false,
@@ -30,7 +28,6 @@ exports.chat = async (req, res, next) => {
       });
     }
 
-    // 2. Validate MongoDB ObjectId format
     if (!mongoose.Types.ObjectId.isValid(userId.trim())) {
       return res.status(400).json({
         success: false,
@@ -38,7 +35,6 @@ exports.chat = async (req, res, next) => {
       });
     }
 
-    // 3. Retrieve user profile from MongoDB
     const user = await User.findById(userId.trim());
     if (!user) {
       return res.status(404).json({
@@ -47,14 +43,13 @@ exports.chat = async (req, res, next) => {
       });
     }
 
-    // 4. Generate AI coach response with personalized profile + RAG retrieved context
     const aiResult = await aiService.generateCoachResponse({
       user,
+      userId: user._id,
       message: message.trim(),
       history: Array.isArray(history) ? history : []
     });
 
-    // 5. Return successful response with message and sources
     return res.status(200).json({
       success: true,
       message: typeof aiResult === 'object' ? aiResult.message : aiResult,
@@ -66,6 +61,81 @@ exports.chat = async (req, res, next) => {
       success: false,
       error: error.message || 'Unable to reach Arc AI Coach right now. Please try again.'
     });
+  }
+};
+
+// POST /api/ai/substitute — Dynamic in-session exercise substitution
+exports.substitute = async (req, res, next) => {
+  try {
+    const { currentExerciseName, availableEquipment, userId } = req.body;
+    let healthConstraints = null;
+    let goal = 'Muscle Gain';
+
+    const resolvedUserId = userId || (req.user ? req.user._id : null);
+    if (resolvedUserId) {
+      const user = await User.findById(resolvedUserId);
+      if (user) {
+        healthConstraints = user.healthConstraints;
+        if (user.goal) goal = user.goal;
+      }
+    }
+
+    const result = await findExerciseSubstitute({
+      currentExerciseName,
+      availableEquipment: availableEquipment || [],
+      healthConstraints,
+      userGoal: goal
+    });
+
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/ai/weekly-review — Generate weekly review synthesis
+exports.getWeeklyReview = async (req, res, next) => {
+  try {
+    const userId = req.body.userId || (req.user ? req.user._id : null);
+    if (!userId) {
+      return res.status(400).json({ success: false, error: 'User ID is required to generate weekly review' });
+    }
+
+    const result = await aiService.generateWeeklyReview(userId);
+    res.status(200).json(result);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/ai/ask-data — Dedicated Ask About My Data endpoint
+exports.askAboutMyData = async (req, res, next) => {
+  try {
+    const userId = req.body.userId || (req.user ? req.user._id : null);
+    const { question } = req.body;
+
+    if (!userId) {
+      return res.status(400).json({ success: false, error: 'User ID is required' });
+    }
+    if (!question) {
+      return res.status(400).json({ success: false, error: 'Question is required' });
+    }
+
+    const user = await User.findById(userId);
+    const aiResult = await aiService.generateCoachResponse({
+      user,
+      userId,
+      message: question,
+      isDataQuery: true
+    });
+
+    res.status(200).json({
+      success: true,
+      answer: aiResult.message,
+      sources: aiResult.sources
+    });
+  } catch (err) {
+    next(err);
   }
 };
 
@@ -89,3 +159,4 @@ exports.getStatus = async (req, res) => {
     isConfigured
   });
 };
+
