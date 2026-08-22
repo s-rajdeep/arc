@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { getCurrentWorkout, generateWorkoutProgram, logWorkoutSession, getUserById } from '../services/api';
 import './Workout.css';
 
 /**
- * Workout Page — Day 5
+ * Workout Page — Day 6 Polished Workout System & Live Logger
  * 
  * Features:
- * 1. Overview of active AI-generated weekly workout program (days, exercises, planned sets/reps/rest).
- * 2. Ability to trigger AI workout generation using user profile & RAG evidence.
- * 3. Interactive live workout session mode (actual weight & rep logger per set).
- * 4. Persists completed workout sessions to MongoDB.
+ * 1. Overview of active AI-generated weekly workout program with day selector tabs.
+ * 2. Exercise cards with target sets, target reps, rest periods, and coaching cues.
+ * 3. One-click AI routine generation tailored to user profile.
+ * 4. Interactive Live Workout Session Logger with stopwatch, set adder/remover,
+ *    live validation, and instant persistence to MongoDB.
  */
 
 const Workout = () => {
@@ -24,7 +25,7 @@ const Workout = () => {
   const [successMessage, setSuccessMessage] = useState('');
 
   // Active workout session tracking
-  const [activeSession, setActiveSession] = useState(null); // null or { dayName, exercises: [...], startTime: Date, durationMinutes: number }
+  const [activeSession, setActiveSession] = useState(null);
   const [sessionDuration, setSessionDuration] = useState(0);
   const [submittingSession, setSubmittingSession] = useState(false);
 
@@ -85,7 +86,7 @@ const Workout = () => {
       if (res && res.program) {
         setProgram(res.program);
         setSelectedDayIndex(0);
-        setSuccessMessage('Your personalized AI workout program is ready!');
+        setSuccessMessage('Your personalized AI workout routine has been generated!');
       }
     } catch (err) {
       console.error('Failed to generate program:', err);
@@ -99,9 +100,8 @@ const Workout = () => {
   const handleStartWorkout = (day) => {
     if (!day || !day.exercises) return;
 
-    // Initialize session exercises with default sets matching the planned targets
     const sessionExercises = day.exercises.map(ex => {
-      const targetSetsCount = ex.sets || 3;
+      const targetSetsCount = Math.max(1, ex.sets || 3);
       const initialSets = [];
       for (let s = 1; s <= targetSetsCount; s++) {
         initialSets.push({
@@ -145,11 +145,11 @@ const Workout = () => {
       [field]: value
     };
 
-    // Auto-mark completed if both weight and reps are populated and valid
+    // Auto-mark completed if both valid numeric weight and reps are present
     if (field === 'weight' || field === 'reps') {
       const weightVal = field === 'weight' ? value : currentSets[setIndex].weight;
       const repsVal = field === 'reps' ? value : currentSets[setIndex].reps;
-      if (weightVal !== '' && repsVal !== '' && !isNaN(Number(weightVal)) && !isNaN(Number(repsVal))) {
+      if (weightVal !== '' && repsVal !== '' && !isNaN(Number(weightVal)) && !isNaN(Number(repsVal)) && Number(weightVal) >= 0 && Number(repsVal) > 0) {
         currentSets[setIndex].completed = true;
       }
     }
@@ -164,7 +164,7 @@ const Workout = () => {
   const handleAddSet = (exerciseIndex) => {
     if (!activeSession) return;
     const updatedExercises = [...activeSession.exercises];
-    const currentSets = updatedExercises[exerciseIndex].sets;
+    const currentSets = [...updatedExercises[exerciseIndex].sets];
     const lastSet = currentSets[currentSets.length - 1];
 
     currentSets.push({
@@ -174,6 +174,7 @@ const Workout = () => {
       completed: false
     });
 
+    updatedExercises[exerciseIndex].sets = currentSets;
     setActiveSession({
       ...activeSession,
       exercises: updatedExercises
@@ -198,36 +199,65 @@ const Workout = () => {
   const handleFinishWorkout = async () => {
     if (!activeSession || !user) return;
 
-    setSubmittingSession(true);
     setError('');
 
-    try {
-      // Build payload ensuring only exercises with valid sets are submitted
-      const payloadExercises = activeSession.exercises.map(ex => {
-        const validSets = ex.sets
-          .filter(s => s.weight !== '' && s.reps !== '' && !isNaN(Number(s.weight)) && !isNaN(Number(s.reps)))
-          .map((s, idx) => ({
-            setNumber: idx + 1,
-            weight: Number(s.weight),
-            reps: Number(s.reps),
+    // Validate sets across all exercises
+    let hasAtLeastOneLoggedSet = false;
+    const payloadExercises = [];
+
+    for (let eIdx = 0; eIdx < activeSession.exercises.length; eIdx++) {
+      const ex = activeSession.exercises[eIdx];
+      const validSets = [];
+
+      for (let sIdx = 0; sIdx < ex.sets.length; sIdx++) {
+        const s = ex.sets[sIdx];
+        if (s.weight !== '' || s.reps !== '') {
+          const numWeight = Number(s.weight);
+          const numReps = Number(s.reps);
+
+          if (isNaN(numWeight) || numWeight < 0) {
+            setError(`Invalid weight for Set ${s.setNumber} on "${ex.exerciseName}". Weight cannot be negative.`);
+            return;
+          }
+          if (isNaN(numReps) || numReps <= 0) {
+            setError(`Invalid reps for Set ${s.setNumber} on "${ex.exerciseName}". Reps must be greater than 0.`);
+            return;
+          }
+
+          validSets.push({
+            setNumber: validSets.length + 1,
+            weight: numWeight,
+            reps: Math.round(numReps),
             completed: s.completed !== false
-          }));
+          });
+          hasAtLeastOneLoggedSet = true;
+        }
+      }
 
-        // If user logged nothing for this exercise, supply a 0/0 fallback set so validation passes
-        const setsToSubmit = validSets.length > 0 ? validSets : [{
-          setNumber: 1,
-          weight: 0,
-          reps: 0,
-          completed: false
-        }];
+      // If user logged no sets for this specific exercise, fallback to a single default completed set or 0
+      const setsToSubmit = validSets.length > 0 ? validSets : [{
+        setNumber: 1,
+        weight: 0,
+        reps: 0,
+        completed: false
+      }];
 
-        return {
-          exerciseName: ex.exerciseName,
-          sets: setsToSubmit,
-          notes: ex.notes || ''
-        };
+      payloadExercises.push({
+        exerciseName: ex.exerciseName,
+        sets: setsToSubmit,
+        notes: ex.notes || ''
       });
+    }
 
+    if (!hasAtLeastOneLoggedSet) {
+      if (!window.confirm('No sets were populated with weights and reps. Do you still want to log this workout session?')) {
+        return;
+      }
+    }
+
+    setSubmittingSession(true);
+
+    try {
       const durationMinutes = Math.max(1, Math.round(sessionDuration / 60));
 
       await logWorkoutSession({
@@ -240,7 +270,7 @@ const Workout = () => {
       });
 
       setActiveSession(null);
-      setSuccessMessage(`Great workout! Logged ${payloadExercises.length} exercises (${durationMinutes} min). Check your Progress page!`);
+      setSuccessMessage(`Workout logged successfully! (${durationMinutes} mins, ${payloadExercises.length} exercises). View your updated performance on the Progress page.`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('Failed to log workout session:', err);
@@ -251,7 +281,7 @@ const Workout = () => {
   };
 
   const handleCancelWorkout = () => {
-    if (window.confirm('Are you sure you want to cancel this active workout session? Unsaved sets will be lost.')) {
+    if (window.confirm('Discard active workout session? Unsaved logged sets will be lost.')) {
       setActiveSession(null);
     }
   };
@@ -265,7 +295,10 @@ const Workout = () => {
   if (loading) {
     return (
       <div className="workout-container">
-        <div className="workout-loading">Loading workout routines...</div>
+        <div className="workout-loading">
+          <div className="spinner-mini" style={{ width: '28px', height: '28px', margin: '0 auto 1rem' }}></div>
+          <p>Loading workout routine...</p>
+        </div>
       </div>
     );
   }
@@ -274,10 +307,11 @@ const Workout = () => {
     return (
       <div className="workout-container">
         <div className="no-profile-card">
+          <div className="empty-icon">🏋️‍♂️</div>
           <h2>Create Profile to Unlock Workouts</h2>
           <p>Arc builds evidence-grounded, personalized workout routines based on your training experience, frequency, equipment, and goals.</p>
           <button className="primary-btn" onClick={() => navigate('/profile')}>
-            Set Up Profile
+            Set Up Fitness Profile →
           </button>
         </div>
       </div>
@@ -285,14 +319,17 @@ const Workout = () => {
   }
 
   // ----------------------------------------------------
-  // ACTIVE WORKOUT SESSION VIEW
+  // ACTIVE LIVE WORKOUT LOGGING VIEW
   // ----------------------------------------------------
   if (activeSession) {
     return (
       <div className="workout-container">
         <div className="active-session-header">
           <div className="active-session-info">
-            <span className="live-pill">● LIVE WORKOUT</span>
+            <div className="live-tag-row">
+              <span className="live-pulse-dot"></span>
+              <span className="live-pill">LIVE SESSION IN PROGRESS</span>
+            </div>
             <h2>{activeSession.dayName}</h2>
             <div className="timer-badge">⏱ {formatTimer(sessionDuration)}</div>
           </div>
@@ -305,7 +342,7 @@ const Workout = () => {
               onClick={handleFinishWorkout}
               disabled={submittingSession}
             >
-              {submittingSession ? 'Saving...' : '✓ Finish Workout'}
+              {submittingSession ? 'Saving Session...' : '✓ Complete Workout'}
             </button>
           </div>
         </div>
@@ -317,7 +354,10 @@ const Workout = () => {
             <div key={exIndex} className="session-exercise-card">
               <div className="session-exercise-header">
                 <div>
-                  <h3>{ex.exerciseName}</h3>
+                  <div className="exercise-title-row">
+                    <span className="exercise-chip-idx">#{exIndex + 1}</span>
+                    <h3>{ex.exerciseName}</h3>
+                  </div>
                   <p className="exercise-target-sub">
                     Target: {ex.targetSets} sets × {ex.targetReps} reps • Rest: {ex.restSeconds}s
                   </p>
@@ -354,7 +394,7 @@ const Workout = () => {
                         <td>
                           <input
                             type="number"
-                            min="0"
+                            min="1"
                             placeholder="reps"
                             value={set.reps}
                             onChange={(e) => handleUpdateSet(exIndex, setIndex, 'reps', e.target.value)}
@@ -367,7 +407,7 @@ const Workout = () => {
                             className={set.completed ? 'check-set-btn done' : 'check-set-btn'}
                             onClick={() => handleUpdateSet(exIndex, setIndex, 'completed', !set.completed)}
                           >
-                            {set.completed ? '✓ Done' : '○ Pending'}
+                            {set.completed ? '✓ Done' : '○ Mark Done'}
                           </button>
                         </td>
                         <td>
@@ -407,7 +447,7 @@ const Workout = () => {
             onClick={handleFinishWorkout}
             disabled={submittingSession}
           >
-            {submittingSession ? 'Saving Session...' : '✓ Finish & Log Workout'}
+            {submittingSession ? 'Saving Session...' : '✓ Finish & Log Workout to Arc'}
           </button>
         </div>
       </div>
@@ -425,9 +465,9 @@ const Workout = () => {
     <div className="workout-container">
       <div className="workout-header">
         <div>
-          <h1>Arc Workout</h1>
+          <h1>Arc Workout Plan</h1>
           <p className="workout-subtitle">
-            Personalized, science-backed training plans grounded in your profile and goals.
+            Personalized, science-backed training routines grounded in your goals and available equipment.
           </p>
         </div>
 
@@ -437,12 +477,17 @@ const Workout = () => {
             onClick={handleGenerateProgram}
             disabled={generating}
           >
-            {generating ? '✨ Generating with AI...' : program ? '⚡ Regenerate Plan' : '✨ Generate AI Plan'}
+            {generating ? '✨ Generating Routine...' : program ? '⚡ Regenerate Plan' : '✨ Generate AI Workout Plan'}
           </button>
         </div>
       </div>
 
-      {successMessage && <div className="workout-banner success">{successMessage}</div>}
+      {successMessage && (
+        <div className="workout-banner success">
+          <span>{successMessage}</span>
+          <Link to="/progress" className="banner-link">View Progress →</Link>
+        </div>
+      )}
       {error && <div className="workout-banner error">{error}</div>}
 
       {!program ? (
@@ -458,7 +503,7 @@ const Workout = () => {
             onClick={handleGenerateProgram}
             disabled={generating}
           >
-            {generating ? 'Designing Your Program...' : '⚡ Generate My AI Workout Program'}
+            {generating ? 'Designing Your Program with AI...' : '⚡ Generate My AI Workout Program'}
           </button>
         </div>
       ) : (
@@ -469,7 +514,7 @@ const Workout = () => {
               <h2>{program.name}</h2>
               <div className="meta-pills">
                 <span className="pill">🎯 {program.goal}</span>
-                <span className="pill">📅 {program.daysPerWeek} Days / Week</span>
+                <span className="pill">📅 {program.daysPerWeek || program.days?.length} Days / Week</span>
                 <span className="pill">💪 {program.experience || user.experience}</span>
               </div>
             </div>
@@ -479,7 +524,7 @@ const Workout = () => {
                   className="start-workout-btn"
                   onClick={() => handleStartWorkout(currentDay)}
                 >
-                  ▶ Start Workout: {currentDay.name.split('—')[1] || currentDay.name}
+                  ▶ Start: {currentDay.name.split('—')[1] || currentDay.name}
                 </button>
               </div>
             )}
@@ -556,3 +601,4 @@ const Workout = () => {
 };
 
 export default Workout;
+

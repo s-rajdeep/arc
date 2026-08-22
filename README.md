@@ -2,7 +2,7 @@
 
 **Your AI-powered fitness and nutrition coach.**
 
-Arc is a full-stack web application that provides personalized fitness coaching, nutrition guidance, and intelligent workout planning powered by AI. It combines a modern React interface with an intelligent backend and a Retrieval-Augmented Generation (RAG) knowledge engine to deliver evidence-grounded recommendations based on peer-reviewed exercise science, nutrition research, your profile metrics, and your real logged workout performance.
+Arc is a full-stack web application that provides personalized fitness coaching, evidence-based nutrition guidance, intelligent workout generation, and progress tracking powered by AI. It combines a modern, high-performance React interface with an Express backend, a Retrieval-Augmented Generation (RAG) knowledge engine, and MongoDB persistence to deliver individualized recommendations grounded in peer-reviewed exercise science, nutrition research, user profile metrics, and real logged workout history.
 
 ---
 
@@ -12,16 +12,15 @@ Arc is being built over a 7-day development sprint:
 
 | Feature | Description | Status |
 |---|---|---|
-| **RAG Knowledge Engine** | Vector retrieval over peer-reviewed fitness & nutrition research | ✅ Functional (Day 4) |
-| **AI Fitness Coach** | Conversational AI coach with profile grounding & source citations | ✅ Functional (Day 3 & 4) |
-| **Personalized AI Workouts** | Structured workout program generation with RAG evidence | ✅ Functional (Day 5) |
-| **Workout Session Logging** | Live workout session tracker, set logging (weight & reps) | ✅ Functional (Day 5) |
-| **Progress-Aware AI Coach** | Coach accesses real exercise logs for progression advice | ✅ Functional (Day 5) |
-| **Body Weight & Trend Tracking** | Historical body weight logging with delta tracking | ✅ Functional (Day 5) |
-| **Progress & Consistency Dashboard** | Weekly consistency, total workouts, recent performance | ✅ Functional (Day 5) |
-| **User Profiles** | Goals, experience, frequency, equipment, and diet preferences | ✅ Functional (Day 2) |
 | **Full-Stack Architecture** | React SPA → Express REST API → MongoDB database | ✅ Complete (Day 1) |
-| **Product & Visual Polishing** | Advanced charts, animations, responsive polish | 🔜 Planned (Day 6) |
+| **User Profiles** | Goals, experience, frequency, equipment, and diet preferences | ✅ Complete (Day 2) |
+| **AI Fitness Coach** | Conversational AI coach with profile grounding & context memory | ✅ Complete (Day 3) |
+| **RAG Knowledge Engine** | Vector retrieval over peer-reviewed fitness & nutrition research | ✅ Complete (Day 4) |
+| **Personalized AI Workouts** | Structured workout program generation with RAG evidence | ✅ Complete (Day 5) |
+| **Workout Session Logging** | Live workout session tracker, set logging (weight & reps) | ✅ Complete (Day 5) |
+| **Progress & Consistency Dashboard** | Weekly consistency, total workouts, weight analytics | ✅ Complete (Day 5) |
+| **Progress-Aware AI Coach** | Coach accesses real exercise logs for progression advice | ✅ Complete (Day 5) |
+| **Product & UX Polish** | Dark-mode design system, live session logger, command center dashboard, demo seed | ✅ Complete (Day 6) |
 | **Final Deployment & Demo** | Production builds, staging deployment, presentation demo | 🔜 Planned (Day 7) |
 
 ---
@@ -29,14 +28,14 @@ Arc is being built over a 7-day development sprint:
 ## Tech Stack
 
 ### Frontend
-- **React** — Component-driven UI library
-- **Vite** — Fast development server and optimized build tool
-- **React Router** — Client-side SPA routing (`/dashboard`, `/profile`, `/workout`, `/coach`, `/progress`)
-- **Vanilla CSS** — Custom theme tokens, dark-mode styling, glassmorphism, responsive grid layouts
+- **React 19** — Modern component-driven UI
+- **Vite 8** — High-speed development server and production bundler
+- **React Router v7** — Client-side SPA routing (`/dashboard`, `/profile`, `/workout`, `/coach`, `/progress`)
+- **Vanilla CSS (Design Tokens)** — Dark-mode system, glassmorphism, responsive grid layouts, custom variables
 
 ### Backend
 - **Node.js** & **Express** — Modular REST API architecture
-- **Mongoose** — Strict MongoDB schemas and validation
+- **Mongoose** — Strict MongoDB schemas, indexing, and validation
 - **OpenAI API** — `gpt-4o-mini` for chat completions & structured JSON mode, `text-embedding-3-small` for 1536-dim vector embeddings
 
 ### Database & Vector Store
@@ -49,64 +48,115 @@ Arc is being built over a 7-day development sprint:
 
 ---
 
-## Day 5 Architecture & Personalization Feedback Loop
+## Architecture & Personalization Feedback Loop
 
 ```
 User Question / Interaction
           ↓
-     React SPA
+     React SPA (App Shell, Dashboard, Coach, Workout, Progress)
           ↓
-    Express Server
+     Express Server (/api routes)
           ↓
 ┌──────────────────┬──────────────────┬──────────────────┐
 │   User Profile   │   Workout Data   │  RAG Knowledge   │
 │ (Goal, Exp, Eqp) │ (Sessions, Logs) │ (Science Chunks) │
 └──────────────────┴──────────────────┴──────────────────┘
           ↓
-   AI Context Engine (aiService.js + workoutHistoryService.js)
+   AI Context Engine (aiService.js + workoutHistoryService.js + retrievalService.js)
           ↓
-  OpenAI LLM (Structured JSON / Chat Completion)
+   OpenAI LLM (gpt-4o-mini Structured JSON / Grounded Chat)
           ↓
 ┌────────────────────────────────────────────────────────┐
 │  • Personalized Workout Programs (Days, Sets, Reps)    │
 │  • Contextual Coaching Advice (e.g. Weight Increases)  │
-│  • Grounded Scientific Citations & Source URLs         │
+│  • Verifiable Scientific Citations & Source URLs       │
 └────────────────────────────────────────────────────────┘
           ↓
-User Logs Workout Sets (Actual Weight × Reps)
+User Logs Live Workout Sets (Actual Weight × Reps)
           ↓
-MongoDB WorkoutSession & Progress Updates (Feedback Loop)
+MongoDB WorkoutSession & Progress Updates (Closed Feedback Loop)
 ```
 
 ---
 
-## Core Systems Added in Day 5
+## Quick Start & Setup
 
-### 1. Workout Data Models & Separation of Targets vs Actuals
-- **`WorkoutProgram`**: Represents a multi-day weekly training plan containing planned exercise targets (`sets`, `targetReps`, `restSeconds`, `notes`).
-- **`WorkoutSession`**: Stores actual logged performance (`setNumber`, `weight` in kg, `reps`, `completed`, `durationMinutes`, `date`).
-- **`WeightEntry`**: Historical weight entries that preserve weight trajectory over time rather than overwriting historical data.
+### Prerequisites
+- **Node.js** (v18+ recommended)
+- **MongoDB** running locally on port 27017 (or MongoDB Atlas connection string)
+- **OpenAI API Key** with access to `gpt-4o-mini` and `text-embedding-3-small`
 
-### 2. AI Structured Workout Generation
-- Endpoint: `POST /api/workouts/generate`
-- Integrates user goals, training experience, frequency, available equipment, and retrieved RAG training science documents.
-- Uses OpenAI structured JSON mode with comprehensive server-side schema validation (ensuring positive set counts, realistic rep ranges, and rest periods).
+### 1. Backend Setup
+```bash
+cd server
+npm install
+cp .env.example .env
+# Edit .env and supply your OPENAI_API_KEY and MONGODB_URI
+```
 
-### 3. Interactive Workout Page & Live Session Logger
-- View active weekly routine organized by day tabs.
-- "Start Workout" launches a live workout session with an active timer.
-- Dynamic set table for entering actual load (kg) and repetitions completed per set.
-- Add/remove sets dynamically with full keyboard input support.
-- Submits completed sessions to MongoDB and updates consistency analytics.
+### 2. Ingest Evidence Knowledge Base (RAG)
+```bash
+# Embeds and indexes the scientific exercise and nutrition documents
+npm run ingest
+```
 
-### 4. Progress & Weight Analytics
-- **Body Weight Tracker**: Displays current weight, previous weight, delta (+/- kg), and modal form to record new check-ins.
-- **Weekly Workout Consistency**: Calculates workouts completed in the current calendar week against user frequency target.
-- **Recent Performance Log**: Shows exact logged weights and reps for recently completed exercises (e.g., *Incline Dumbbell Press: 17.5 kg × 10, 17.5 kg × 9, 17.5 kg × 8*).
+### 3. Seed Realistic Demo Data (Optional for instant demo)
+```bash
+# Populates Alex Rivera demo profile, 4-day workout plan, session logs, and weight trends
+npm run seed
+```
 
-### 5. Progress-Aware AI Coaching
-- The AI coaching system prompt dynamically injects recent completed sessions and targeted exercise performance.
-- When the user asks progression questions (e.g., *"Should I increase the weight on incline dumbbell press?"*), Arc inspects their actual performance history and applies progressive overload principles grounded in science.
+### 4. Start Backend Server
+```bash
+npm run dev
+# Server starts on http://localhost:5000
+```
+
+### 5. Start Frontend Client
+```bash
+cd ../client
+npm install
+npm run dev
+# Client runs on http://localhost:5173
+```
+
+---
+
+## Core Systems & Day 6 Productization
+
+### 1. Visual Identity & Design System
+- Built in `client/src/index.css` and `client/src/App.css` using CSS custom properties (`--bg-primary: #07090e`, `--accent-cyan: #00f0ff`, `--accent-blue: #3b82f6`, `--accent-green: #10b981`).
+- Glassmorphic card styling, responsive typography (`Plus Jakarta Sans`), accessible contrast ratios, and fluid transitions.
+
+### 2. Command Center Dashboard
+- **Dynamic Time-Aware Greeting**: Automatically renders `"Good morning / afternoon / evening, {name}"`.
+- **Top Stats Ribbon**: Live weight with delta badge, weekly consistency meter, total completed sessions, and RAG status indicator.
+- **Today's Workout Hero**: Direct `"▶ Start Workout"` launcher for the next scheduled routine.
+- **AI Coach Launcher**: Quick prompt chips with instant navigation to Coach.
+
+### 3. Profile Management
+- Structured sections for Physical Metrics (with `cm`, `kg`, `yrs` unit badges), Training Goals (interactive days-per-week picker and equipment tags), and Diet preferences.
+- Input validation with real-time feedback and profile switcher helper.
+
+### 4. AI Coach & Chat Experience
+- Evidence-grounded coaching synthesized with user metrics and recent workout history.
+- Quick prompt chips:
+  - *"What should I focus on in today's workout?"*
+  - *"Should I increase my bench weight?"*
+  - *"How much protein should I aim for?"*
+  - *"How should I improve my recovery?"*
+- Formatted markdown rendering (bolding, clean bullet points).
+- Transparent, collapsible RAG source cards displaying document titles, categories, and references without leaking internal MongoDB IDs or vector scores.
+- Duplicate submission protection, typing shimmer animation, and `Shift+Enter` multiline support.
+
+### 5. Workout Planner & Live Session Logger
+- Multi-day weekly workout routines tailored to equipment and experience.
+- Interactive Live Workout Session Mode with active stopwatch, set-by-set weight and rep inputs, set add/remove controls, numeric validation, and completion banners.
+
+### 6. Progress Analytics & Weight Tracking
+- Weight tracker with previous entry comparison and modal check-in form.
+- Weekly consistency progress bar tracking target days vs actual completed sessions.
+- Recent exercise performance breakdown displaying exact logged set loads and repetitions.
 
 ---
 
@@ -130,6 +180,9 @@ MongoDB WorkoutSession & Progress Updates (Feedback Loop)
 - `POST /api/progress/weight` — Log new body weight entry
 - `GET /api/progress/weight/:userId` — List weight history
 
+### Nutrition & Macro Targets
+- `GET /api/nutrition?userId=...` — Evidence-based macro targets and personalized guidelines
+
 ### AI Coach & Knowledge Engine
 - `POST /api/ai/chat` — Chat with grounded AI Coach (Profile + RAG + Workout History)
 - `GET /api/ai/status` — Service status & indexed vector chunk count
@@ -140,85 +193,27 @@ MongoDB WorkoutSession & Progress Updates (Feedback Loop)
 
 ---
 
-## Repository Structure
+## Automated Verification Tests
 
-```
-arc/
-├── client/                      # React frontend (Vite)
-│   ├── src/
-│   │   ├── components/          # Reusable UI components (Navbar, StatusBadge)
-│   │   ├── pages/               # Application pages
-│   │   │   ├── Home.jsx         # Landing page
-│   │   │   ├── Dashboard.jsx    # Overview dashboard & program status
-│   │   │   ├── Profile.jsx      # User profile form & stats editor
-│   │   │   ├── Workout.jsx      # AI workout program & live session logger
-│   │   │   ├── Workout.css      # Workout styling & live set tables
-│   │   │   ├── Coach.jsx        # Grounded AI Coach chat + source citations
-│   │   │   ├── Progress.jsx     # Weight tracker, consistency, exercise logs
-│   │   │   └── Progress.css     # Progress & analytics dashboard styling
-│   │   ├── services/
-│   │   │   └── api.js           # Centralized API client
-│   │   ├── App.jsx              # Router & layout
-│   │   └── index.css            # Global CSS variables & dark mode theme
-│   ├── index.html
-│   ├── vite.config.js
-│   └── package.json
-│
-├── server/                      # Express backend
-│   ├── config/
-│   │   └── db.js                # MongoDB connection
-│   ├── data/
-│   │   └── knowledge/           # Curated peer-reviewed knowledge documents
-│   │       ├── training/        # Training volume, overload, splits, rest
-│   │       ├── nutrition/       # Protein intake, energy balance, macros
-│   │       ├── recovery/        # Sleep, deloads, fatigue management
-│   │       └── safety/          # Biomechanics & injury prevention
-│   ├── controllers/
-│   │   ├── workoutController.js        # AI program generation & retrieval
-│   │   ├── workoutSessionController.js # Session logging & exercise history
-│   │   ├── progressController.js       # Progress summary & weight logging
-│   │   ├── aiController.js             # Grounded chat controller
-│   │   ├── userController.js           # Profile CRUD controller
-│   │   └── healthController.js
-│   ├── models/
-│   │   ├── User.js              # User profile schema
-│   │   ├── WorkoutProgram.js    # Weekly structured workout program schema
-│   │   ├── WorkoutSession.js    # Completed session & set logs schema
-│   │   ├── WeightEntry.js       # Historical weight entries schema
-│   │   └── KnowledgeChunk.js    # Knowledge chunks with 1536-d embeddings
-│   ├── routes/
-│   │   ├── workouts.js          # /api/workouts
-│   │   ├── workoutSessions.js   # /api/workout-sessions
-│   │   ├── progress.js          # /api/progress
-│   │   ├── ai.js                # /api/ai
-│   │   ├── users.js             # /api/users
-│   │   └── health.js            # /api/health
-│   ├── services/
-│   │   ├── workoutGenerationService.js # AI structured workout generation
-│   │   ├── workoutHistoryService.js    # Session queries, stats & AI context
-│   │   ├── retrievalService.js         # Vector search & cosine ranking
-│   │   ├── embeddingService.js         # Vector embeddings generator
-│   │   ├── chunkingService.js          # Sentence-aware chunker
-│   │   └── aiService.js                # Prompt engineering & coach LLM
-│   ├── scripts/
-│   │   └── ingest.js            # Knowledge base vector indexing script
-│   ├── test-day5.js             # Day 5 automated test suite
-│   ├── test-day4.js             # Day 4 RAG test suite
-│   ├── server.js                # Server entry point
-│   └── package.json
-│
-├── .gitignore
-└── README.md
+Arc includes automated audit suites covering all functional systems:
+```bash
+# Run full comprehensive backend audit test suite (78 tests)
+cd server
+node test-audit-full.js
+
+# Run frontend production build test
+cd ../client
+npm run build
 ```
 
 ---
 
-## Sprint Progress
+## Project Status
 
-- ✅ **Day 1**: Full-stack foundation (Express, MongoDB, React, Vite)
-- ✅ **Day 2**: User Profile System (Mongoose schema, CRUD, client UI & validation)
-- ✅ **Day 3**: AI Fitness Coach (Persona prompt engineering, multi-turn history, profile context)
-- ✅ **Day 4**: RAG Knowledge Base Retrieval (Evidence chunking, embeddings, vector search, source attribution)
-- ✅ **Day 5**: Personalized Workout & Progress System (AI workout generation, session logging, progress analytics, workout history context in AI coach)
-- ⬜ **Day 6**: Product Polish & UI/UX Refinement
-- ⬜ **Day 7**: Production Deployment & Presentation
+- ✅ **Day 1**: Full-Stack Architecture & Health System
+- ✅ **Day 2**: User Profile System & Schema Validation
+- ✅ **Day 3**: AI Fitness Coach & Multi-Turn Context
+- ✅ **Day 4**: RAG Knowledge Engine & Vector Retrieval
+- ✅ **Day 5**: Personalized Workouts, Live Session Logger & Progress Feedback Loop
+- ✅ **Day 6**: Productization, UI/UX Polish, Command Center Dashboard & Seed Data
+- ⬜ **Day 7**: Production Deployment & Demo Presentation

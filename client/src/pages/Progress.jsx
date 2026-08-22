@@ -4,11 +4,11 @@ import { getProgressSummary, logWeightEntry, getUserById } from '../services/api
 import './Progress.css';
 
 /**
- * Progress Page — Day 5
+ * Progress Page — Day 6 Polished Analytics & History
  * 
  * Displays:
- * 1. Body weight metrics (current, previous, weight delta) & new weight entry form.
- * 2. Weekly workout consistency & total sessions completed.
+ * 1. Body weight metrics (current, previous, delta) & weight check-in modal.
+ * 2. Weekly workout consistency meter & total sessions completed.
  * 3. Recent exercise performance logs (actual weight × reps).
  * 4. Recent completed workout sessions list.
  */
@@ -76,20 +76,23 @@ const Progress = () => {
       setSuccessMessage(`Logged new body weight: ${parsedWeight} kg`);
       setShowWeightModal(false);
       setWeightNotes('');
-      // Reload progress to refresh stats and weight history
       await loadProgress();
     } catch (err) {
       console.error('Error logging weight:', err);
       setError(err.message || 'Failed to record weight entry.');
     } finally {
       setSavingWeight(false);
+      setTimeout(() => setSuccessMessage(''), 4000);
     }
   };
 
   if (loading) {
     return (
       <div className="progress-container">
-        <div className="progress-loading">Loading your progress history...</div>
+        <div className="progress-loading">
+          <div className="spinner-mini" style={{ width: '28px', height: '28px', margin: '0 auto 1rem' }}></div>
+          <p>Loading your progress history...</p>
+        </div>
       </div>
     );
   }
@@ -98,10 +101,11 @@ const Progress = () => {
     return (
       <div className="progress-container">
         <div className="no-profile-card">
+          <div className="empty-icon">📈</div>
           <h2>Create Profile to Track Progress</h2>
           <p>Set up your profile and log workouts to view consistency, strength progression, and weight metrics.</p>
           <button className="primary-btn" onClick={() => navigate('/profile')}>
-            Set Up Profile
+            Set Up Fitness Profile →
           </button>
         </div>
       </div>
@@ -122,7 +126,7 @@ const Progress = () => {
     <div className="progress-container">
       <div className="progress-header">
         <div>
-          <h1>Your Progress & Analytics</h1>
+          <h1>Progress & Performance</h1>
           <p className="progress-subtitle">
             Track body metrics, training consistency, and progressive overload history.
           </p>
@@ -136,7 +140,7 @@ const Progress = () => {
             + Log Body Weight
           </button>
           <Link to="/workout" className="start-session-link">
-            ▶ Workout
+            ▶ Train Now
           </Link>
         </div>
       </div>
@@ -154,7 +158,7 @@ const Progress = () => {
           </div>
           <div className="metric-main">
             <span className="metric-value">{weight.current ? `${weight.current} kg` : '—'}</span>
-            {weight.previous && (
+            {weight.previous !== null && weight.previous !== undefined && (
               <span className={`metric-delta ${weight.delta < 0 ? 'loss' : weight.delta > 0 ? 'gain' : 'neutral'}`}>
                 {weight.delta > 0 ? `+${weight.delta}` : weight.delta} kg vs previous ({weight.previous} kg)
               </span>
@@ -163,7 +167,7 @@ const Progress = () => {
           <div className="metric-footer">
             <span className="footer-label">Total entries: {weight.history ? weight.history.length : 0}</span>
             <button className="quick-action-link" onClick={() => setShowWeightModal(true)}>
-              Update
+              + Check In
             </button>
           </div>
         </div>
@@ -177,14 +181,14 @@ const Progress = () => {
           <div className="metric-main">
             <span className="metric-value">{stats.workoutsThisWeek} / {stats.targetDaysPerWeek || 3}</span>
             <span className="metric-delta neutral">
-              {stats.workoutsThisWeek >= (stats.targetDaysPerWeek || 3) ? '🎯 Target achieved!' : `${(stats.targetDaysPerWeek || 3) - stats.workoutsThisWeek} more to hit goal`}
+              {stats.workoutsThisWeek >= (stats.targetDaysPerWeek || 3) ? '🎯 Weekly target met!' : `${(stats.targetDaysPerWeek || 3) - stats.workoutsThisWeek} more to hit goal`}
             </span>
           </div>
           <div className="progress-bar-wrapper">
             <div className="progress-bar-fill" style={{ width: `${consistencyRate}%` }}></div>
           </div>
           <div className="metric-footer">
-            <span className="footer-label">Weekly target: {stats.targetDaysPerWeek || 3} days</span>
+            <span className="footer-label">Target: {stats.targetDaysPerWeek || 3} days/wk</span>
             <span className="footer-label">{consistencyRate}% Completed</span>
           </div>
         </div>
@@ -198,7 +202,7 @@ const Progress = () => {
           <div className="metric-main">
             <span className="metric-value">{stats.totalWorkouts}</span>
             <span className="metric-delta neutral">
-              Program: {activeProgram ? activeProgram.name : 'Custom'}
+              Program: {activeProgram ? activeProgram.name : 'Active Split'}
             </span>
           </div>
           <div className="metric-footer">
@@ -206,7 +210,7 @@ const Progress = () => {
               Last workout: {stats.lastWorkoutDate ? new Date(stats.lastWorkoutDate).toLocaleDateString() : 'None yet'}
             </span>
             <Link to="/workout" className="quick-action-link">
-              Train Now
+              Train Now →
             </Link>
           </div>
         </div>
@@ -224,7 +228,7 @@ const Progress = () => {
           {recentExercises.length === 0 ? (
             <div className="empty-section-card">
               <span className="empty-icon-sm">🏋️</span>
-              <p>No exercise sets logged yet. Complete a workout session to track your performance progression.</p>
+              <p>No exercise sets logged yet. Complete a workout session to track your progressive overload.</p>
               <Link to="/workout" className="primary-btn sm">
                 Start a Workout
               </Link>
@@ -236,7 +240,7 @@ const Progress = () => {
                   <div className="ex-perf-header">
                     <div>
                       <h4>{ex.exerciseName}</h4>
-                      <span className="session-tag">{ex.workoutDayName} • {new Date(ex.date).toLocaleDateString()}</span>
+                      <span className="session-tag">{ex.workoutDayName} • {new Date(ex.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
                     </div>
                   </div>
 
@@ -378,3 +382,4 @@ const Progress = () => {
 };
 
 export default Progress;
+

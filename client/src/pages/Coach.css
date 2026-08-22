@@ -1,11 +1,12 @@
 .coach-container {
-  padding: 1.5rem 2rem;
-  max-width: 960px;
+  max-width: 1080px;
   margin: 0 auto;
+  padding: 1.5rem 0;
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 80px);
+  height: calc(100vh - 100px);
   gap: 1rem;
+  animation: fadeIn 0.3s ease;
 }
 
 /* Header Section */
@@ -16,7 +17,7 @@
   flex-wrap: wrap;
   gap: 1rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .coach-badge-row {
@@ -27,9 +28,9 @@
 
 .coach-header h1 {
   margin: 0;
-  font-size: 2rem;
+  font-size: 1.85rem;
   font-weight: 800;
-  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+  background: var(--gradient-primary);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -38,13 +39,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(6, 214, 160, 0.12);
+  background: rgba(16, 185, 129, 0.12);
   color: var(--accent-green);
-  border: 1px solid rgba(6, 214, 160, 0.3);
+  border: 1px solid rgba(16, 185, 129, 0.3);
   font-size: 0.75rem;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 20px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -65,7 +66,7 @@
 
 .coach-subtitle {
   color: var(--text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.88rem;
   margin-top: 0.25rem;
 }
 
@@ -75,19 +76,19 @@
   align-items: center;
   gap: 0.75rem;
   background: var(--bg-card);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-subtle);
   padding: 6px 14px;
-  border-radius: 24px;
+  border-radius: var(--radius-full);
   backdrop-filter: blur(10px);
 }
 
 .user-avatar {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+  background: var(--gradient-accent);
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.85rem;
   display: flex;
   align-items: center;
@@ -101,7 +102,7 @@
 
 .user-name {
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text-primary);
 }
 
@@ -130,9 +131,9 @@
 
 /* No Profile Callout Banner */
 .no-profile-banner {
-  background: rgba(67, 97, 238, 0.12);
-  border: 1px solid rgba(67, 97, 238, 0.3);
-  border-radius: var(--radius);
+  background: rgba(0, 240, 255, 0.08);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: var(--radius-md);
   padding: 0.875rem 1.25rem;
   display: flex;
   justify-content: space-between;
@@ -146,21 +147,27 @@
 }
 
 .banner-btn {
-  background: var(--accent-blue);
-  color: #ffffff;
+  background: var(--gradient-primary);
+  color: #000;
   padding: 6px 16px;
   border-radius: var(--radius-sm);
   text-decoration: none;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   transition: all 0.2s ease;
 }
 
 .banner-btn:hover {
-  background: #3651d4;
   transform: translateY(-1px);
 }
+
+.bullet-point {
+  color: var(--accent-cyan);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
 
 /* Chat Main Surface */
 .chat-interface {

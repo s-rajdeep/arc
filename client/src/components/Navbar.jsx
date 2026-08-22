@@ -1,48 +1,114 @@
-import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { getUserById } from '../services/api';
 import './Navbar.css';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [userName, setUserName] = useState('');
+  const location = useLocation();
+
+  useEffect(() => {
+    // Close mobile menu on route change
+    setIsOpen(false);
+
+    // Check if user is cached/stored
+    const userId = localStorage.getItem('arc_user_id');
+    if (userId) {
+      getUserById(userId)
+        .then(user => {
+          if (user && user.name) {
+            setUserName(user.name);
+          }
+        })
+        .catch(() => {
+          setUserName('');
+        });
+    } else {
+      setUserName('');
+    }
+  }, [location.pathname]);
 
   const toggleMenu = () => setIsOpen(!isOpen);
 
   return (
-    <nav className="navbar">
+    <header className="navbar-header">
       <div className="navbar-container">
-        <NavLink to="/" className="navbar-logo">
-          Arc
+        <NavLink to="/dashboard" className="navbar-logo">
+          <div className="logo-icon-wrapper">
+            <span className="logo-bolt">⚡</span>
+          </div>
+          <div className="logo-text-group">
+            <span className="logo-title">ARC</span>
+            <span className="logo-tag">AI FITNESS</span>
+          </div>
         </NavLink>
 
-        <div className="menu-icon" onClick={toggleMenu}>
-          <div className={isOpen ? 'line active' : 'line'}></div>
-          <div className={isOpen ? 'line active' : 'line'}></div>
-          <div className={isOpen ? 'line active' : 'line'}></div>
-        </div>
+        <button 
+          className={`menu-toggle ${isOpen ? 'active' : ''}`} 
+          onClick={toggleMenu}
+          aria-label="Toggle navigation menu"
+          aria-expanded={isOpen}
+        >
+          <span className="toggle-bar"></span>
+          <span className="toggle-bar"></span>
+          <span className="toggle-bar"></span>
+        </button>
 
-        <ul className={isOpen ? 'nav-menu active' : 'nav-menu'}>
-          <li className="nav-item">
-            <NavLink to="/" className="nav-links" onClick={() => setIsOpen(false)}>Home</NavLink>
-          </li>
-          <li className="nav-item">
-            <NavLink to="/dashboard" className="nav-links" onClick={() => setIsOpen(false)}>Dashboard</NavLink>
-          </li>
-          <li className="nav-item">
-            <NavLink to="/profile" className="nav-links" onClick={() => setIsOpen(false)}>Profile</NavLink>
-          </li>
-          <li className="nav-item">
-            <NavLink to="/workout" className="nav-links" onClick={() => setIsOpen(false)}>Workout</NavLink>
-          </li>
-          <li className="nav-item">
-            <NavLink to="/coach" className="nav-links" onClick={() => setIsOpen(false)}>AI Coach</NavLink>
-          </li>
-          <li className="nav-item">
-            <NavLink to="/progress" className="nav-links" onClick={() => setIsOpen(false)}>Progress</NavLink>
-          </li>
-        </ul>
+        <nav className={`nav-menu ${isOpen ? 'active' : ''}`}>
+          <NavLink 
+            to="/dashboard" 
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">📊</span>
+            <span>Dashboard</span>
+          </NavLink>
+
+          <NavLink 
+            to="/coach" 
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">🤖</span>
+            <span>AI Coach</span>
+          </NavLink>
+
+          <NavLink 
+            to="/workout" 
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">🏋️</span>
+            <span>Workout</span>
+          </NavLink>
+
+          <NavLink 
+            to="/progress" 
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <span className="nav-icon">📈</span>
+            <span>Progress</span>
+          </NavLink>
+
+          <NavLink 
+            to="/profile" 
+            className={({ isActive }) => `nav-link profile-link ${isActive ? 'active' : ''}`}
+          >
+            {userName ? (
+              <div className="user-nav-chip">
+                <span className="user-avatar-initial">{userName.charAt(0).toUpperCase()}</span>
+                <span className="user-nav-name">{userName}</span>
+              </div>
+            ) : (
+              <>
+                <span className="nav-icon">👤</span>
+                <span>Profile</span>
+              </>
+            )}
+          </NavLink>
+        </nav>
       </div>
-    </nav>
+    </header>
   );
 };
 
 export default Navbar;
+

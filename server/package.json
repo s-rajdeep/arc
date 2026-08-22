@@ -9,6 +9,7 @@
     "test:day5": "node test-day5.js",
     "start": "node server.js",
     "dev": "node server.js",
+    "seed": "node scripts/seed-demo.js",
     "ingest": "node scripts/ingest.js"
   },
   "keywords": [],

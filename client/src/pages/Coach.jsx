@@ -4,18 +4,21 @@ import { getUserById, chatWithCoach } from '../services/api';
 import './Coach.css';
 
 /**
- * AI Coach Page — Day 4 (RAG-Enhanced)
+ * AI Coach Page — Day 6 Polished Coaching Interface
  * 
  * Provides an interactive, personalized chat interface with Arc AI Coach.
- * Combines structured user profile data with evidence retrieved from Arc's vector knowledge base.
- * Renders grounded answers with transparent, expandable source attributions.
+ * Integrates:
+ * - User physical & goal context
+ * - Workout performance history
+ * - Scientific RAG knowledge retrieval
+ * - Verifiable source citations
  */
 
 const QUICK_PROMPTS = [
-  'What is progressive overload?',
-  'How much protein should I aim for daily?',
-  'How should I structure my weekly training split?',
-  'How long should I rest between heavy sets?'
+  "What should I focus on in today's workout?",
+  "Should I increase my bench weight?",
+  "How much protein should I aim for?",
+  "How should I improve my recovery?"
 ];
 
 const Coach = () => {
@@ -59,7 +62,7 @@ const Coach = () => {
         {
           id: 'welcome-generic',
           role: 'assistant',
-          text: "Hello! I'm Arc, your AI fitness and nutrition coach. I see you haven't set up a profile yet. Create a profile to unlock personalized coaching grounded in exercise science and tailored to your stats!",
+          text: "Hello! I'm Arc, your AI fitness and nutrition coach. I see you haven't set up a profile yet. Create your profile to unlock personalized coaching grounded in exercise science and tailored to your stats and workouts!",
           sources: [],
           timestamp: new Date()
         }
@@ -71,26 +74,19 @@ const Coach = () => {
       const profile = await getUserById(userId);
       setUser(profile);
 
-      // Customized initial greeting based on profile
-      const greetingParts = [`Hey ${profile.name}! 👋 I'm Arc, your personal AI fitness and nutrition coach.`];
-      
       const profileSummary = [];
       if (profile.goal) profileSummary.push(`Goal: ${profile.goal}`);
       if (profile.weight) profileSummary.push(`${profile.weight} kg`);
       if (profile.daysPerWeek) profileSummary.push(`${profile.daysPerWeek} days/week`);
       if (profile.diet && profile.diet !== 'No Preference') profileSummary.push(`${profile.diet} Diet`);
 
-      if (profileSummary.length > 0) {
-        greetingParts.push(`I have your profile loaded (${profileSummary.join(' • ')}).`);
-      }
-
-      greetingParts.push("What fitness or nutrition questions can I help you with today?");
+      const summaryText = profileSummary.length > 0 ? ` (${profileSummary.join(' • ')})` : '';
 
       setMessages([
         {
           id: 'welcome-personalized',
           role: 'assistant',
-          text: greetingParts.join(' '),
+          text: `Hey ${profile.name}! 👋 I'm Arc, your AI fitness and nutrition coach. I have your profile loaded${summaryText}. I'm ready to answer any questions about your workouts, progressive overload, recovery, and nutrition. What would you like to focus on today?`,
           sources: [],
           timestamp: new Date()
         }
@@ -124,7 +120,6 @@ const Coach = () => {
       timestamp: new Date()
     };
 
-    // Append user message to conversation
     const updatedMessages = [...messages, newUserMessage];
     setMessages(updatedMessages);
     setInputMessage('');
@@ -139,7 +134,7 @@ const Coach = () => {
     }
 
     try {
-      // Format recent conversation history for context
+      // Send conversation history (last 8 turns)
       const historyPayload = updatedMessages
         .filter(m => m.id !== 'welcome-generic' && m.id !== 'welcome-fallback')
         .slice(-8)
@@ -148,7 +143,6 @@ const Coach = () => {
           content: m.text
         }));
 
-      // Call Backend AI Chat API
       const response = await chatWithCoach(userId, text, historyPayload.slice(0, -1));
 
       if (response && response.success && response.message) {
@@ -162,7 +156,7 @@ const Coach = () => {
         };
         setMessages(prev => [...prev, assistantMessage]);
 
-        // Auto-expand sources by default if available for clear visibility
+        // Auto-expand sources by default when available
         if (assistantMessage.sources.length > 0) {
           setExpandedSources(prev => ({ ...prev, [assistantMessageId]: true }));
         }
@@ -171,10 +165,9 @@ const Coach = () => {
       }
     } catch (error) {
       console.error('AI chat error:', error);
-      setErrorMessage(error.message || 'Unable to reach Arc right now. Please try again.');
+      setErrorMessage(error.message || 'Unable to reach Arc Coach right now. Please try again.');
     } finally {
       setIsThinking(false);
-      // Re-focus input on desktop
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   };
@@ -192,7 +185,7 @@ const Coach = () => {
         {
           id: `welcome-${Date.now()}`,
           role: 'assistant',
-          text: `Chat reset. I'm ready for your next question, ${user.name}!`,
+          text: `Chat reset. I'm ready for your next training or nutrition question, ${user.name}!`,
           sources: [],
           timestamp: new Date()
         }
@@ -212,18 +205,36 @@ const Coach = () => {
     setExpandedSources({});
   };
 
-  // Helper to render formatted AI response paragraphs cleanly
-  const renderMessageContent = (text) => {
-    return text.split('\n\n').map((paragraph, pIdx) => {
-      const lines = paragraph.split('\n');
+  // Helper to format inline bold, lists, and paragraphs cleanly
+  const formatTextWithMarkdown = (text) => {
+    const paragraphs = text.split('\n\n');
+
+    return paragraphs.map((para, pIdx) => {
+      const lines = para.split('\n');
+
       return (
         <p key={pIdx} className="message-paragraph">
-          {lines.map((line, lIdx) => (
-            <React.Fragment key={lIdx}>
-              {line}
-              {lIdx < lines.length - 1 && <br />}
-            </React.Fragment>
-          ))}
+          {lines.map((line, lIdx) => {
+            // Check for list item
+            const isBullet = line.trim().startsWith('•') || line.trim().startsWith('-') || line.trim().startsWith('*');
+            const cleanLine = isBullet ? line.trim().substring(1).trim() : line;
+
+            // Format bold **text**
+            const parts = cleanLine.split(/(\*\*.*?\*\*)/g);
+
+            return (
+              <React.Fragment key={lIdx}>
+                {isBullet && <span className="bullet-point">• </span>}
+                {parts.map((part, partIdx) => {
+                  if (part.startsWith('**') && part.endsWith('**')) {
+                    return <strong key={partIdx}>{part.slice(2, -2)}</strong>;
+                  }
+                  return part;
+                })}
+                {lIdx < lines.length - 1 && <br />}
+              </React.Fragment>
+            );
+          })}
         </p>
       );
     });
@@ -241,7 +252,7 @@ const Coach = () => {
             </span>
           </div>
           <p className="coach-subtitle">
-            Evidence-grounded fitness & nutrition intelligence synthesized with your profile
+            Evidence-grounded fitness intelligence synthesized with your profile & workout history
           </p>
         </div>
 
@@ -251,7 +262,7 @@ const Coach = () => {
             <div className="user-avatar">{user.name.charAt(0).toUpperCase()}</div>
             <div className="user-profile-info">
               <span className="user-name">{user.name}</span>
-              <span className="user-goal-tag">{user.goal || 'Fitness'} • {user.weight ? `${user.weight}kg` : ''}</span>
+              <span className="user-goal-tag">{user.goal || 'Fitness'} {user.weight ? `• ${user.weight}kg` : ''}</span>
             </div>
           </div>
         ) : (
@@ -266,7 +277,7 @@ const Coach = () => {
       {!loadingUser && !user && (
         <div className="no-profile-banner">
           <div className="banner-text">
-            <strong>Personalize your coaching:</strong> Set up your profile to receive tailored nutrition targets, workout splits, and advice.
+            <strong>Personalize your coaching:</strong> Set up your profile to receive tailored workout splits, progressive overload advice, and protein targets.
           </div>
           <Link to="/profile" className="banner-btn">Set Up Profile</Link>
         </div>
@@ -286,7 +297,7 @@ const Coach = () => {
                   {msg.role === 'user' ? (user?.name || 'You') : 'Arc Coach'}
                 </div>
                 <div className="message-bubble">
-                  {renderMessageContent(msg.text)}
+                  {formatTextWithMarkdown(msg.text)}
                 </div>
 
                 {/* Grounded Knowledge Sources Section */}
@@ -300,7 +311,7 @@ const Coach = () => {
                     >
                       <span className="sources-icon">📚</span>
                       <span className="sources-toggle-text">
-                        Knowledge Sources ({msg.sources.length})
+                        Evidence Sources ({msg.sources.length})
                       </span>
                       <span className="sources-chevron">
                         {expandedSources[msg.id] ? '▲' : '▼'}
@@ -312,8 +323,8 @@ const Coach = () => {
                         {msg.sources.map((src, sIdx) => (
                           <div key={sIdx} className="source-item">
                             <div className="source-header">
-                              <span className={`source-cat-badge cat-${src.category}`}>
-                                {src.category}
+                              <span className={`source-cat-badge cat-${(src.category || 'training').toLowerCase()}`}>
+                                {src.category || 'Training'}
                               </span>
                               <span className="source-title">{src.title}</span>
                             </div>
@@ -327,7 +338,7 @@ const Coach = () => {
                                 rel="noopener noreferrer"
                                 className="source-url-link"
                               >
-                                View Publication / Reference ↗
+                                View Study / Guideline ↗
                               </a>
                             )}
                           </div>
@@ -352,7 +363,7 @@ const Coach = () => {
                     <span></span>
                     <span></span>
                   </div>
-                  <span className="thinking-text">Arc is retrieving knowledge & generating coaching...</span>
+                  <span className="thinking-text">Arc is synthesizing knowledge & your workout history...</span>
                 </div>
               </div>
             </div>
@@ -391,7 +402,7 @@ const Coach = () => {
           <textarea
             ref={inputRef}
             className="chat-textarea"
-            placeholder={user ? "Ask Arc anything about your workout, nutrition, or goal..." : "Please create a profile first..."}
+            placeholder={user ? "Ask Arc anything about your workout, nutrition, or performance..." : "Please create a profile first..."}
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -430,3 +441,4 @@ const Coach = () => {
 };
 
 export default Coach;
+
