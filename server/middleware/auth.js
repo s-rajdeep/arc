@@ -75,8 +75,27 @@ exports.optionalAuth = async (req, res, next) => {
 
 /**
  * Enforce User Ownership — guarantees User A cannot access or modify User B's resources
+ * Supports both direct helper invocation (req, targetId) and Express middleware factory (paramField)
  */
-exports.requireOwnership = (req, targetUserId) => {
-  if (!req.user) return true; // If endpoint is accessed in backward-compatible unauthenticated mode
-  return req.user._id.toString() === targetUserId.toString();
+exports.requireOwnership = (paramNameOrReq, targetUserId) => {
+  // If called directly as helper function: requireOwnership(req, targetUserId)
+  if (paramNameOrReq && paramNameOrReq.headers && targetUserId !== undefined) {
+    if (!paramNameOrReq.user) return true;
+    return paramNameOrReq.user._id.toString() === targetUserId.toString();
+  }
+
+  // If called as middleware: requireOwnership('id')
+  const paramField = typeof paramNameOrReq === 'string' ? paramNameOrReq : 'id';
+  return (req, res, next) => {
+    if (!req.user) return next();
+    const resourceUserId = req.params[paramField] || req.body.userId || req.query.userId;
+    if (resourceUserId && req.user._id.toString() !== resourceUserId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied: You do not have permission to access or modify this resource.'
+      });
+    }
+    next();
+  };
 };
+

@@ -1,7 +1,7 @@
 const User = require('../models/User');
 const Routine = require('../models/Routine');
-const { retrieveRelevantChunks } = require('./retrievalService');
-const { getRecentWorkoutContext } = require('./workoutHistoryService');
+const { retrieveRelevantKnowledge, formatRetrievedContext } = require('./retrievalService');
+const { formatWorkoutHistoryForAI } = require('./workoutHistoryService');
 const { getUserDataSnapshot, formatDataSnapshotForPrompt } = require('./dataQueryService');
 const { buildSafetyPromptInstructions } = require('./safetyConstraintEngine');
 
@@ -48,20 +48,20 @@ exports.assembleAIContext = async ({ userId, message, isDataQuery = false }) => 
     // 3. Active Routine
     const activeRoutine = await Routine.findOne({ userId, isActive: true });
     if (activeRoutine) {
-      const dayNames = activeRoutine.days.map(d => `${d.name} (${d.exercises.length} exercises)`).join(', ');
+      const dayNames = (activeRoutine.days || []).map(d => `${d.name} (${d.exercises?.length || 0} exercises)`).join(', ');
       routineContext = `=== ACTIVE SAVED ROUTINE ===\n• Split: ${activeRoutine.name} (${activeRoutine.splitType})\n• Scheduled Days: ${dayNames}\n============================`;
     }
 
     // 4. Relevant Workout Performance History
     try {
-      historyContext = await getRecentWorkoutContext(userId, message);
+      historyContext = await formatWorkoutHistoryForAI(userId, message);
     } catch (err) {
       console.error('Error fetching workout history context:', err);
     }
 
     // 5. Data Snapshot for "Ask About My Data" or performance queries
     const isDataQuestion = isDataQuery || 
-      /bench|squat|deadlift|pr|progress|stalled|improve|volume|consistent|consistency|month|week|trend|data/i.test(message);
+      /bench|squat|deadlift|pr|progress|stalled|improve|volume|consistent|consistency|month|week|trend|data/i.test(message || '');
 
     if (isDataQuestion) {
       try {
@@ -75,14 +75,22 @@ exports.assembleAIContext = async ({ userId, message, isDataQuery = false }) => 
 
   // 6. RAG Knowledge Retrieval (Fitness + Safety)
   try {
-    const retrieval = await retrieveRelevantChunks(message, 3);
-    if (retrieval && retrieval.formattedContext) {
-      evidenceContext = retrieval.formattedContext;
-      sources = retrieval.sources || [];
+    const chunks = await retrieveRelevantKnowledge(message, { topK: 3 });
+    if (chunks && chunks.length > 0) {
+      evidenceContext = formatRetrievedContext(chunks);
+      sources = chunks.map(c => ({
+        title: c.title,
+        category: c.category,
+        topic: c.topic,
+        source: c.source || '',
+        sourceUrl: c.sourceUrl || '',
+        similarity: c.similarity
+      }));
     }
   } catch (err) {
     console.error('Error retrieving RAG knowledge chunks:', err);
   }
+
 
   // Assemble Master System Prompt
   const promptSections = [

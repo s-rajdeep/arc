@@ -115,3 +115,8 @@ exports.evaluateExerciseProgression = async (userId, exerciseName, targetRepRang
     recommendation: `Maintain ${currentLoad} kg and focus on smooth tempo and full range of motion.`
   };
 };
+
+exports.evaluateDoubleProgression = exports.evaluateExerciseProgression;
+
+
+

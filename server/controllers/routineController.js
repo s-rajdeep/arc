@@ -229,6 +229,10 @@ exports.updateRoutine = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'System templates cannot be edited directly. Please duplicate it first.' });
     }
 
+    if (req.user && routine.userId && routine.userId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to edit this routine' });
+    }
+
     const { name, description, splitType, daysPerWeek, days, isActive } = req.body;
 
     if (isActive && routine.userId) {
@@ -246,7 +250,7 @@ exports.updateRoutine = async (req, res, next) => {
         days: days || routine.days,
         isActive: isActive !== undefined ? isActive : routine.isActive
       },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     );
 
     res.status(200).json({
@@ -273,6 +277,10 @@ exports.deleteRoutine = async (req, res, next) => {
 
     if (routine.isTemplate) {
       return res.status(400).json({ success: false, message: 'System templates cannot be deleted.' });
+    }
+
+    if (req.user && routine.userId && routine.userId.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'Not authorized to delete this routine' });
     }
 
     await Routine.findByIdAndDelete(req.params.id);
@@ -376,7 +384,18 @@ exports.activateRoutine = async (req, res, next) => {
       daysPerWeek: routine.daysPerWeek,
       source: 'Manual',
       isActive: true,
-      days: routine.days
+      days: (routine.days || []).map(d => ({
+        dayNumber: d.dayNumber,
+        name: d.name,
+        targetMuscleGroups: d.targetMuscleGroups || [],
+        exercises: (d.exercises || []).map(e => ({
+          name: e.exerciseName || e.name || 'Exercise',
+          sets: e.sets || 3,
+          targetReps: e.targetReps || '8-12',
+          restSeconds: e.restSeconds || 90,
+          notes: e.notes || ''
+        }))
+      }))
     });
 
     res.status(200).json({
@@ -388,3 +407,4 @@ exports.activateRoutine = async (req, res, next) => {
     next(err);
   }
 };
+

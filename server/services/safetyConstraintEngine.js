@@ -101,18 +101,27 @@ exports.evaluateExerciseSafety = (exerciseName, healthConstraints) => {
       );
 
       if (isContraindicated) {
-        const substitute = rule.substitutions[nameLower] || 'Chest-Supported Dumbbell Row';
+        const substitute = rule.substitutions[nameLower] || 'Leg Press';
         return {
           isSafe: false,
+          safe: false,
           flagReason: rule.safetyReason,
-          recommendedSubstitute: substitute
+          recommendedSubstitute: substitute,
+          substitutedWith: substitute
         };
       }
     }
   }
 
-  return { isSafe: true, flagReason: null, recommendedSubstitute: null };
+  return {
+    isSafe: true,
+    safe: true,
+    flagReason: null,
+    recommendedSubstitute: null,
+    substitutedWith: null
+  };
 };
+
 
 /**
  * Filter an entire candidate workout program to ensure no contraindicated exercises pass through

@@ -68,6 +68,7 @@ exports.findExerciseSubstitute = async ({
     success: true,
     originalExercise: currentExerciseName,
     substituteName: bestCandidate.name,
+    substitute: bestCandidate,
     category: bestCandidate.category,
     equipment: bestCandidate.equipment,
     primaryMuscles: bestCandidate.primaryMuscles,
@@ -75,3 +76,4 @@ exports.findExerciseSubstitute = async ({
     reason: `Shares the ${bestCandidate.movementPattern || 'same'} movement pattern and targets ${bestCandidate.primaryMuscles.join(', ')} while matching your available equipment.`
   };
 };
+

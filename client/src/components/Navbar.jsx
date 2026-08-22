@@ -6,7 +6,17 @@ import './Navbar.css';
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [userName, setUserName] = useState('');
+  const [theme, setTheme] = useState(() => localStorage.getItem('arc_theme') || 'dark');
   const location = useLocation();
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('arc_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   useEffect(() => {
     // Close mobile menu on route change
@@ -30,6 +40,7 @@ const Navbar = () => {
   }, [location.pathname]);
 
   const toggleMenu = () => setIsOpen(!isOpen);
+
 
   return (
     <header className="navbar-header">
@@ -136,6 +147,16 @@ const Navbar = () => {
             <span className="nav-icon">🔐</span>
             <span>Account</span>
           </NavLink>
+
+          <button
+            type="button"
+            className="theme-toggle-btn"
+            onClick={toggleTheme}
+            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+            aria-label="Toggle visual theme"
+          >
+            {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
         </nav>
       </div>
     </header>
@@ -143,5 +164,6 @@ const Navbar = () => {
 };
 
 export default Navbar;
+
 
 

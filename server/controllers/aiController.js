@@ -121,23 +121,39 @@ exports.askAboutMyData = async (req, res, next) => {
       return res.status(400).json({ success: false, error: 'Question is required' });
     }
 
+    const { getUserDataSnapshot } = require('../services/dataQueryService');
+    const snapshot = await getUserDataSnapshot(userId);
+
     const user = await User.findById(userId);
-    const aiResult = await aiService.generateCoachResponse({
-      user,
-      userId,
-      message: question,
-      isDataQuery: true
-    });
+    let answer = `Based on your stored data: You have completed ${snapshot.totalWorkouts} workout sessions.`;
+    let sources = [];
+
+    try {
+      const aiResult = await aiService.generateCoachResponse({
+        user,
+        userId,
+        message: question,
+        isDataQuery: true
+      });
+      if (aiResult && aiResult.message) {
+        answer = aiResult.message;
+        sources = aiResult.sources || [];
+      }
+    } catch (err) {
+      console.warn('AI query response using structured data fallback:', err.message);
+    }
 
     res.status(200).json({
       success: true,
-      answer: aiResult.message,
-      sources: aiResult.sources
+      answer,
+      snapshot,
+      sources
     });
   } catch (err) {
     next(err);
   }
 };
+
 
 // GET /api/ai/status — Health/status of AI service and RAG vector store
 exports.getStatus = async (req, res) => {
