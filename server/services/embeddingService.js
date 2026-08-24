@@ -1,27 +1,16 @@
-const OpenAI = require('openai');
+const embeddingProvider = require('./providers/embeddingProvider');
 
 /**
  * Embedding Service
  * 
- * Generates vector embeddings for knowledge chunks and user queries using OpenAI's embedding models
- * (default: text-embedding-3-small, 1536 dimensions).
+ * Generates vector embeddings for knowledge chunks and user queries using Google Gemini
+ * (default: text-embedding-004, 768 dimensions).
  * 
- * Includes vector similarity computation (cosine similarity) and a high-precision vocabulary-mapped
- * deterministic vector generator for offline environments and automated tests.
+ * Includes vector similarity computation (cosine similarity) and a deterministic vector generator
+ * (768 dimensions) for offline environments and automated test suites.
  */
 
-let openaiClient = null;
-
-function getOpenAIClient() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    return null;
-  }
-  if (!openaiClient || openaiClient.apiKey !== apiKey) {
-    openaiClient = new OpenAI({ apiKey });
-  }
-  return openaiClient;
-}
+const DEFAULT_EMBEDDING_DIMENSIONS = 768;
 
 /**
  * Common English stop words to filter out.
@@ -95,14 +84,14 @@ function hash64(str) {
 }
 
 /**
- * High-precision deterministic vector generator using multi-hash projection with 1536 dimensions.
- * For offline testing & development.
+ * High-precision deterministic vector generator using multi-hash projection with 768 dimensions.
+ * For offline testing & development environments.
  * 
  * @param {string} text 
- * @param {number} [dimensions=1536] 
+ * @param {number} [dimensions=768] 
  * @returns {Array<number>}
  */
-function generateDeterministicEmbedding(text, dimensions = 1536) {
+function generateDeterministicEmbedding(text, dimensions = DEFAULT_EMBEDDING_DIMENSIONS) {
   const vector = new Array(dimensions).fill(0);
   const clean = (text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
   const rawWords = clean.split(/\s+/).filter(Boolean);
@@ -167,7 +156,7 @@ function generateDeterministicEmbedding(text, dimensions = 1536) {
 
 /**
  * Generates an embedding vector for a single text string.
- * Uses OpenAI text-embedding-3-small when OPENAI_API_KEY is present,
+ * Uses Gemini text-embedding-004 (768d) when GEMINI_API_KEY is present,
  * or the deterministic generator when offline.
  * 
  * @param {string} text 
@@ -178,30 +167,20 @@ async function generateEmbedding(text) {
     throw new Error('Text to embed cannot be empty.');
   }
 
-  const client = getOpenAIClient();
-  const model = process.env.OPENAI_EMBEDDING_MODEL || process.env.EMBEDDING_MODEL || 'text-embedding-3-small';
-
-  if (!client) {
-    // Offline fallback
-    return generateDeterministicEmbedding(text);
+  if (!embeddingProvider.isConfigured()) {
+    return generateDeterministicEmbedding(text, DEFAULT_EMBEDDING_DIMENSIONS);
   }
 
   try {
-    const response = await client.embeddings.create({
-      model,
-      input: text.trim(),
-    });
-
-    const embedding = response.data?.[0]?.embedding;
+    const embedding = await embeddingProvider.generateEmbedding(text);
     if (!embedding || !Array.isArray(embedding)) {
-      throw new Error('Received invalid embedding format from OpenAI.');
+      throw new Error('Received invalid embedding format from embedding provider.');
     }
-
     return embedding;
   } catch (error) {
-    console.error('OpenAI Embedding API error:', error.message || error);
-    if (process.env.ALLOW_EMBEDDING_FALLBACK === 'true' || !process.env.OPENAI_API_KEY) {
-      return generateDeterministicEmbedding(text);
+    console.error('Embedding Provider Error:', error.message || error);
+    if (process.env.ALLOW_EMBEDDING_FALLBACK === 'true' || !embeddingProvider.isConfigured()) {
+      return generateDeterministicEmbedding(text, DEFAULT_EMBEDDING_DIMENSIONS);
     }
     throw error;
   }
@@ -218,24 +197,20 @@ async function generateBatchEmbeddings(texts) {
     return [];
   }
 
-  const client = getOpenAIClient();
-  const model = process.env.OPENAI_EMBEDDING_MODEL || process.env.EMBEDDING_MODEL || 'text-embedding-3-small';
-
-  if (!client) {
-    return texts.map(t => generateDeterministicEmbedding(t));
+  if (!embeddingProvider.isConfigured()) {
+    return texts.map(t => generateDeterministicEmbedding(t, DEFAULT_EMBEDDING_DIMENSIONS));
   }
 
   try {
-    const response = await client.embeddings.create({
-      model,
-      input: texts.map(t => (t || '').trim()),
-    });
-
-    return response.data.map(item => item.embedding);
+    const embeddings = await embeddingProvider.generateBatchEmbeddings(texts);
+    if (!embeddings || !Array.isArray(embeddings)) {
+      throw new Error('Received invalid batch embedding format from embedding provider.');
+    }
+    return embeddings;
   } catch (error) {
-    console.error('OpenAI Batch Embedding API error:', error.message || error);
-    if (process.env.ALLOW_EMBEDDING_FALLBACK === 'true' || !process.env.OPENAI_API_KEY) {
-      return texts.map(t => generateDeterministicEmbedding(t));
+    console.error('Batch Embedding Provider Error:', error.message || error);
+    if (process.env.ALLOW_EMBEDDING_FALLBACK === 'true' || !embeddingProvider.isConfigured()) {
+      return texts.map(t => generateDeterministicEmbedding(t, DEFAULT_EMBEDDING_DIMENSIONS));
     }
     throw error;
   }
@@ -246,5 +221,6 @@ module.exports = {
   generateBatchEmbeddings,
   generateDeterministicEmbedding,
   cosineSimilarity,
-  stemWord
+  stemWord,
+  DEFAULT_EMBEDDING_DIMENSIONS
 };

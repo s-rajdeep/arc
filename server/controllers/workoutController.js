@@ -64,10 +64,47 @@ exports.getCurrentWorkout = async (req, res, next) => {
       });
     }
 
-    const program = await WorkoutProgram.findOne({
+    const User = require('../models/User');
+    let program = await WorkoutProgram.findOne({
       userId: userId.trim(),
       isActive: true
-    }).sort({ createdAt: -1 });
+    }).sort({ updatedAt: -1, createdAt: -1 });
+
+    // Self-healing synchronization: if no active WorkoutProgram but user has activeRoutineId, sync from Routine
+    if (!program) {
+      const user = await User.findById(userId.trim());
+      if (user && user.activeRoutineId) {
+        const Routine = require('../models/Routine');
+        const activeRoutine = await Routine.findById(user.activeRoutineId);
+        if (activeRoutine) {
+          const programDays = (activeRoutine.days || []).map(d => ({
+            dayNumber: d.dayNumber,
+            name: d.name,
+            targetMuscleGroups: d.targetMuscleGroups || [],
+            exercises: (d.exercises || [])
+              .filter(e => e.exerciseName || e.name)
+              .map(e => ({
+                name: e.exerciseName || e.name,
+                sets: e.sets || 3,
+                targetReps: e.targetReps || '8-12',
+                restSeconds: e.restSeconds || 90,
+                notes: e.notes || ''
+              }))
+          }));
+
+          program = await WorkoutProgram.create({
+            userId: user._id,
+            name: activeRoutine.name,
+            goal: 'Routine Active',
+            daysPerWeek: activeRoutine.daysPerWeek,
+            source: activeRoutine.isTemplate ? 'Template' : 'Manual',
+            routineId: activeRoutine._id,
+            isActive: true,
+            days: programDays
+          });
+        }
+      }
+    }
 
     if (!program) {
       return res.status(200).json({
@@ -184,6 +221,7 @@ exports.createWorkout = async (req, res, next) => {
       daysPerWeek: validatedData.daysPerWeek,
       experience: experience || 'Beginner',
       equipment: equipment || [],
+      source: 'Manual',
       days: validatedData.days,
       isActive: true
     });

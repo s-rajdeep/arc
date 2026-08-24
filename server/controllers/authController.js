@@ -10,8 +10,10 @@ exports.register = async (req, res, next) => {
   try {
     const {
       name,
+      username,
       email,
       password,
+      confirmPassword,
       age,
       gender,
       height,
@@ -25,37 +27,56 @@ exports.register = async (req, res, next) => {
       healthConstraints
     } = req.body;
 
-    if (!name) {
-      return res.status(400).json({ success: false, message: 'Name is required' });
+    const chosenUsername = (username || name || '').trim().toLowerCase();
+    const displayName = (name || username || 'Athlete').trim();
+    const chosenEmail = (email || (chosenUsername.includes('@') ? chosenUsername : `${chosenUsername}@arcfitness.local`)).trim().toLowerCase();
+
+    if (!chosenUsername) {
+      return res.status(400).json({ success: false, message: 'Username is required' });
     }
 
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Email and password are required' });
+    if (!password) {
+      return res.status(400).json({ success: false, message: 'Password is required' });
+    }
+
+    if (confirmPassword !== undefined && password !== confirmPassword) {
+      return res.status(400).json({ success: false, message: 'Passwords do not match.' });
     }
 
     if (password.length < 6) {
-      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long' });
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long.' });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    // Check username and email uniqueness
+    const existingUser = await User.findOne({
+      $or: [
+        { username: chosenUsername },
+        { email: chosenEmail }
+      ]
+    });
+
     if (existingUser) {
-      return res.status(400).json({ success: false, message: 'An account with this email address already exists' });
+      if (existingUser.username === chosenUsername) {
+        return res.status(400).json({ success: false, message: 'Username already taken.' });
+      }
+      return res.status(400).json({ success: false, message: 'An account with this email address already exists.' });
     }
 
     const user = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: displayName,
+      username: chosenUsername,
+      email: chosenEmail,
       password,
-      age,
-      gender,
-      height,
-      weight,
-      goal,
-      experience,
-      daysPerWeek,
-      equipment,
-      diet,
-      dietaryRestrictions,
+      age: age ? Number(age) : 25,
+      gender: gender || 'Prefer not to say',
+      height: height ? Number(height) : 175,
+      weight: weight ? Number(weight) : 75,
+      goal: goal || 'General Fitness',
+      experience: experience || 'Beginner',
+      daysPerWeek: daysPerWeek ? Number(daysPerWeek) : 3,
+      equipment: Array.isArray(equipment) && equipment.length > 0 ? equipment : ['Full Gym'],
+      diet: diet || 'No Preference',
+      dietaryRestrictions: dietaryRestrictions || '',
       healthConstraints: healthConstraints || {}
     });
 
@@ -64,6 +85,7 @@ exports.register = async (req, res, next) => {
     // Return sanitized user
     const sanitizedUser = user.toObject();
     delete sanitizedUser.password;
+    sanitizedUser.id = sanitizedUser._id.toString();
 
     res.status(201).json({
       success: true,
@@ -71,38 +93,51 @@ exports.register = async (req, res, next) => {
       user: sanitizedUser
     });
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Username already taken.'
+      });
+    }
     next(err);
   }
 };
 
 /**
- * @desc    Log in with email and password
+ * @desc    Log in with username or email and password
  * @route   POST /api/auth/login
  * @access  Public
  */
 exports.login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { username, email, password } = req.body;
+    const identifier = (username || email || '').trim().toLowerCase();
 
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Please provide both email and password' });
+    if (!identifier || !password) {
+      return res.status(400).json({ success: false, message: 'Invalid username or password.' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const user = await User.findOne({
+      $or: [
+        { username: identifier },
+        { email: identifier }
+      ]
+    }).select('+password');
 
     if (!user) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+      return res.status(401).json({ success: false, message: 'Invalid username or password.' });
     }
 
     const isMatch = await user.matchPassword(password);
     if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+      return res.status(401).json({ success: false, message: 'Invalid username or password.' });
     }
 
     const token = generateToken(user._id);
 
     const sanitizedUser = user.toObject();
     delete sanitizedUser.password;
+    sanitizedUser.id = sanitizedUser._id.toString();
 
     res.status(200).json({
       success: true,

@@ -1,39 +1,35 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { getUserById, chatWithCoach, getWeeklyReview, substituteExercise, askAboutMyData } from '../services/api';
+import { getUserById, chatWithCoach, getWeeklyReview, substituteExercise, askAboutMyData, getAiStatus } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import './Coach.css';
 
-/**
- * AI Coach Page — Enhanced with Weekly Review, Ask About My Data, and Smart Substitution
- */
-
 const QUICK_PROMPTS = [
-  "🏆 Generate My Weekly Review",
-  "📊 Why has my bench stalled?",
-  "🏆 What are my recent PRs?",
-  "Should I increase my bench weight?",
-  "How much protein should I aim for?",
-  "How should I improve my recovery?"
+  "Generate Weekly Review",
+  "How can I break through my bench plateau?",
+  "What are my recent PRs?",
+  "Should I increase my training weight?",
+  "How much protein should I aim for daily?",
+  "How can I optimize sleep and recovery?"
 ];
 
-
 const Coach = () => {
+  const toast = useToast();
   const [user, setUser] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
   const [inputMessage, setInputMessage] = useState('');
   const [messages, setMessages] = useState([]);
   const [isThinking, setIsThinking] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [aiStatus, setAiStatus] = useState({ isReady: true, provider: 'Google Gemini', chunkCount: 38 });
   const [expandedSources, setExpandedSources] = useState({});
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Load user profile on mount
   useEffect(() => {
-    loadUserProfile();
+    loadUserProfileAndStatus();
   }, []);
 
-  // Auto-scroll to bottom of conversation
   useEffect(() => {
     scrollToBottom();
   }, [messages, isThinking]);
@@ -49,7 +45,18 @@ const Coach = () => {
     }));
   };
 
-  const loadUserProfile = async () => {
+  const loadUserProfileAndStatus = async () => {
+    try {
+      const statusRes = await getAiStatus();
+      setAiStatus({
+        isReady: statusRes.geminiConfigured !== false,
+        provider: statusRes.provider || 'Google Gemini',
+        chunkCount: statusRes.knowledgeChunksIndexed || 38
+      });
+    } catch (e) {
+      setAiStatus({ isReady: false, provider: 'Offline', chunkCount: 0 });
+    }
+
     const userId = localStorage.getItem('arc_user_id');
 
     if (!userId) {
@@ -58,7 +65,7 @@ const Coach = () => {
         {
           id: 'welcome-generic',
           role: 'assistant',
-          text: "Hello! I'm Arc, your AI fitness and nutrition coach. I see you haven't set up a profile yet. Create your profile to unlock personalized coaching grounded in exercise science and tailored to your stats and workouts!",
+          text: "Hello, I am Arc Coach. Create your profile to unlock personalized coaching grounded in exercise science and tailored to your logged workouts.",
           sources: [],
           timestamp: new Date()
         }
@@ -74,7 +81,7 @@ const Coach = () => {
       if (profile.goal) profileSummary.push(`Goal: ${profile.goal}`);
       if (profile.weight) profileSummary.push(`${profile.weight} kg`);
       if (profile.daysPerWeek) profileSummary.push(`${profile.daysPerWeek} days/week`);
-      if (profile.diet && profile.diet !== 'No Preference') profileSummary.push(`${profile.diet} Diet`);
+      if (profile.diet && profile.diet !== 'No Preference') profileSummary.push(`${profile.diet}`);
 
       const summaryText = profileSummary.length > 0 ? ` (${profileSummary.join(' • ')})` : '';
 
@@ -82,7 +89,7 @@ const Coach = () => {
         {
           id: 'welcome-personalized',
           role: 'assistant',
-          text: `Hey ${profile.name}! 👋 I'm Arc, your AI fitness and nutrition coach. I have your profile loaded${summaryText}. I'm ready to answer any questions about your workouts, progressive overload, recovery, and nutrition. What would you like to focus on today?`,
+          text: `Hello ${profile.name || profile.username || 'Athlete'}. I have your profile loaded${summaryText}. I am ready to assist with progressive overload, session fatigue management, exercise form cues, and nutrition targets. What would you like to review?`,
           sources: [],
           timestamp: new Date()
         }
@@ -93,7 +100,7 @@ const Coach = () => {
         {
           id: 'welcome-fallback',
           role: 'assistant',
-          text: "Hello! I'm Arc, your AI fitness and nutrition coach. How can I help you with your training or nutrition today?",
+          text: "Hello! I am Arc Coach. How can I assist you with your training or nutrition today?",
           sources: [],
           timestamp: new Date()
         }
@@ -125,12 +132,11 @@ const Coach = () => {
 
     if (!userId) {
       setIsThinking(false);
-      setErrorMessage('Please create a profile before chatting with Arc.');
+      setErrorMessage('Please create a profile before chatting with Arc Coach.');
       return;
     }
 
     try {
-      // Send conversation history (last 8 turns)
       const historyPayload = updatedMessages
         .filter(m => m.id !== 'welcome-generic' && m.id !== 'welcome-fallback')
         .slice(-8)
@@ -139,32 +145,38 @@ const Coach = () => {
           content: m.text
         }));
 
-      const response = await chatWithCoach(userId, text, historyPayload.slice(0, -1));
+      let replyData;
 
-      if (response && response.success && response.message) {
-        const assistantMessageId = `assistant-${Date.now()}`;
-        const assistantMessage = {
-          id: assistantMessageId,
-          role: 'assistant',
-          text: response.message,
-          sources: Array.isArray(response.sources) ? response.sources : [],
-          timestamp: new Date()
-        };
-        setMessages(prev => [...prev, assistantMessage]);
-
-        // Auto-expand sources by default when available
-        if (assistantMessage.sources.length > 0) {
-          setExpandedSources(prev => ({ ...prev, [assistantMessageId]: true }));
-        }
+      if (text.toLowerCase().includes('weekly review')) {
+        replyData = await getWeeklyReview(userId);
+      } else if (text.toLowerCase().includes('why has my') || text.toLowerCase().includes('recent prs') || text.toLowerCase().includes('my data')) {
+        replyData = await askAboutMyData(userId, text);
       } else {
-        throw new Error('Unexpected response format from AI service.');
+        replyData = await chatWithCoach(userId, text, historyPayload);
       }
-    } catch (error) {
-      console.error('AI chat error:', error);
-      setErrorMessage(error.message || 'Unable to reach Arc Coach right now. Please try again.');
+
+      const responseText = replyData?.message || replyData?.review || replyData?.answer || 'I could not generate a response. Please try again.';
+
+      const assistantMessage = {
+        id: `ai-${Date.now()}`,
+        role: 'assistant',
+        text: responseText,
+        sources: replyData?.sources || [],
+        timestamp: new Date()
+      };
+
+      setMessages(prev => [...prev, assistantMessage]);
+    } catch (err) {
+      console.error('Coach communication error:', err);
+      const isKeyMissing = err.message && (err.message.includes('API key') || err.message.includes('GEMINI_API_KEY'));
+      const errText = isKeyMissing
+        ? 'AI coaching is currently unavailable. Add your API key to enable it.'
+        : (err.message || 'Unable to connect to Arc Coach right now.');
+      
+      setErrorMessage(errText);
+      toast.error(errText);
     } finally {
       setIsThinking(false);
-      setTimeout(() => inputRef.current?.focus(), 100);
     }
   };
 
@@ -176,121 +188,76 @@ const Coach = () => {
   };
 
   const handleClearChat = () => {
-    if (user) {
-      setMessages([
-        {
-          id: `welcome-${Date.now()}`,
-          role: 'assistant',
-          text: `Chat reset. I'm ready for your next training or nutrition question, ${user.name}!`,
-          sources: [],
-          timestamp: new Date()
-        }
-      ]);
-    } else {
-      setMessages([
-        {
-          id: `welcome-${Date.now()}`,
-          role: 'assistant',
-          text: "Chat reset. How can I help you today?",
-          sources: [],
-          timestamp: new Date()
-        }
-      ]);
+    if (messages.length <= 1) return;
+    if (window.confirm('Clear coaching conversation history?')) {
+      loadUserProfileAndStatus();
+      setErrorMessage('');
+      toast.info('Conversation cleared.');
     }
-    setErrorMessage('');
-    setExpandedSources({});
   };
 
-  // Helper to format inline bold, lists, and paragraphs cleanly
-  const formatTextWithMarkdown = (text) => {
-    const paragraphs = text.split('\n\n');
+  const formatTextWithMarkdown = (content) => {
+    if (!content) return '';
+    const parts = content.split(/(\*\*.*?\*\*|\n\n|\n)/g);
 
-    return paragraphs.map((para, pIdx) => {
-      const lines = para.split('\n');
-
-      return (
-        <p key={pIdx} className="message-paragraph">
-          {lines.map((line, lIdx) => {
-            // Check for list item
-            const isBullet = line.trim().startsWith('•') || line.trim().startsWith('-') || line.trim().startsWith('*');
-            const cleanLine = isBullet ? line.trim().substring(1).trim() : line;
-
-            // Format bold **text**
-            const parts = cleanLine.split(/(\*\*.*?\*\*)/g);
-
-            return (
-              <React.Fragment key={lIdx}>
-                {isBullet && <span className="bullet-point">• </span>}
-                {parts.map((part, partIdx) => {
-                  if (part.startsWith('**') && part.endsWith('**')) {
-                    return <strong key={partIdx}>{part.slice(2, -2)}</strong>;
-                  }
-                  return part;
-                })}
-                {lIdx < lines.length - 1 && <br />}
-              </React.Fragment>
-            );
-          })}
-        </p>
-      );
+    return parts.map((part, index) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={index}>{part.slice(2, -2)}</strong>;
+      }
+      if (part === '\n\n') {
+        return <br key={index} className="double-br" />;
+      }
+      if (part === '\n') {
+        return <br key={index} />;
+      }
+      return part;
     });
   };
 
   return (
-    <div className="coach-container">
-      {/* Coach Top Header */}
+    <div className="coach-container container">
+      {/* Header Section */}
       <div className="coach-header">
-        <div className="coach-title-area">
+        <div>
           <div className="coach-badge-row">
-            <h1>Arc AI Coach</h1>
-            <span className="ai-status-pill">
-              <span className="status-dot"></span> RAG Online
+            <h1>Coach</h1>
+            <span className={`ai-status-indicator ${aiStatus.isReady ? 'status-ready' : 'status-offline'}`}>
+              <span className="status-dot"></span>
+              {aiStatus.isReady ? 'Ready' : 'API Key Required'}
             </span>
           </div>
           <p className="coach-subtitle">
-            Evidence-grounded fitness intelligence synthesized with your profile & workout history
+            Context-aware training, recovery, and nutrition intelligence.
           </p>
         </div>
 
-        {/* User Context Badge */}
         {user ? (
           <div className="coach-user-profile-badge">
-            <div className="user-avatar">{user.name.charAt(0).toUpperCase()}</div>
+            <div className="user-avatar">{(user.name || user.username || 'A').charAt(0).toUpperCase()}</div>
             <div className="user-profile-info">
-              <span className="user-name">{user.name}</span>
-              <span className="user-goal-tag">{user.goal || 'Fitness'} {user.weight ? `• ${user.weight}kg` : ''}</span>
+              <span className="user-name">{user.name || user.username}</span>
+              <span className="user-goal-tag">{user.goal || 'General Fitness'} {user.weight ? `• ${user.weight}kg` : ''}</span>
             </div>
           </div>
         ) : (
           <div className="coach-no-profile-warning">
             <span>No profile active</span>
-            <Link to="/profile" className="create-profile-link">Create Profile</Link>
+            <Link to="/profile" className="btn btn-secondary btn-xs">Create Profile</Link>
           </div>
         )}
       </div>
 
-      {/* No Profile Callout if user hasn't created one */}
-      {!loadingUser && !user && (
-        <div className="no-profile-banner">
-          <div className="banner-text">
-            <strong>Personalize your coaching:</strong> Set up your profile to receive tailored workout splits, progressive overload advice, and protein targets.
-          </div>
-          <Link to="/profile" className="banner-btn">Set Up Profile</Link>
-        </div>
-      )}
-
-      {/* Chat Area Container */}
+      {/* Chat Interface */}
       <div className="chat-interface">
-        {/* Messages Feed */}
         <div className="chat-messages-container">
           {messages.map((msg) => (
             <div key={msg.id} className={`chat-message ${msg.role === 'user' ? 'user-message' : 'ai-message'}`}>
               <div className="message-avatar">
-                {msg.role === 'user' ? (user?.name?.charAt(0).toUpperCase() || 'U') : '⚡'}
+                {msg.role === 'user' ? ((user?.name || user?.username || 'U').charAt(0).toUpperCase()) : 'A'}
               </div>
               <div className="message-content-wrapper">
                 <div className="message-sender-name">
-                  {msg.role === 'user' ? (user?.name || 'You') : 'Arc Coach'}
+                  {msg.role === 'user' ? (user?.name || user?.username || 'You') : 'Arc'}
                 </div>
                 <div className="message-bubble">
                   {formatTextWithMarkdown(msg.text)}
@@ -305,10 +272,7 @@ const Coach = () => {
                       onClick={() => toggleSources(msg.id)}
                       aria-expanded={!!expandedSources[msg.id]}
                     >
-                      <span className="sources-icon">📚</span>
-                      <span className="sources-toggle-text">
-                        Evidence Sources ({msg.sources.length})
-                      </span>
+                      <span>Citations ({msg.sources.length})</span>
                       <span className="sources-chevron">
                         {expandedSources[msg.id] ? '▲' : '▼'}
                       </span>
@@ -319,9 +283,6 @@ const Coach = () => {
                         {msg.sources.map((src, sIdx) => (
                           <div key={sIdx} className="source-item">
                             <div className="source-header">
-                              <span className={`source-cat-badge cat-${(src.category || 'training').toLowerCase()}`}>
-                                {src.category || 'Training'}
-                              </span>
                               <span className="source-title">{src.title}</span>
                             </div>
                             {src.source && (
@@ -334,7 +295,7 @@ const Coach = () => {
                                 rel="noopener noreferrer"
                                 className="source-url-link"
                               >
-                                View Study / Guideline ↗
+                                View Reference ↗
                               </a>
                             )}
                           </div>
@@ -347,19 +308,18 @@ const Coach = () => {
             </div>
           ))}
 
-          {/* Thinking / Loading State */}
           {isThinking && (
             <div className="chat-message ai-message thinking-message">
-              <div className="message-avatar">⚡</div>
+              <div className="message-avatar">A</div>
               <div className="message-content-wrapper">
-                <div className="message-sender-name">Arc Coach</div>
+                <div className="message-sender-name">Arc</div>
                 <div className="message-bubble thinking-bubble">
                   <div className="typing-indicator">
                     <span></span>
                     <span></span>
                     <span></span>
                   </div>
-                  <span className="thinking-text">Arc is synthesizing knowledge & your workout history...</span>
+                  <span className="thinking-text">Reviewing your performance logs & exercise science...</span>
                 </div>
               </div>
             </div>
@@ -368,7 +328,6 @@ const Coach = () => {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Error Alert */}
         {errorMessage && (
           <div className="coach-error-banner">
             <span>{errorMessage}</span>
@@ -378,56 +337,51 @@ const Coach = () => {
 
         {/* Quick Suggestion Chips */}
         <div className="quick-prompts-bar">
-          <span className="quick-prompts-label">Suggested:</span>
           <div className="quick-prompts-list">
-            {QUICK_PROMPTS.map((prompt, idx) => (
+            {QUICK_PROMPTS.map((promptText, idx) => (
               <button
                 key={idx}
+                type="button"
                 className="prompt-chip"
-                onClick={() => handleSendMessage(prompt)}
-                disabled={isThinking || !user}
+                disabled={isThinking}
+                onClick={() => handleSendMessage(promptText)}
               >
-                {prompt}
+                {promptText}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Message Input Form */}
+        {/* Input Bar */}
         <div className="chat-input-container">
           <textarea
             ref={inputRef}
             className="chat-textarea"
-            placeholder={user ? "Ask Arc anything about your workout, nutrition, or performance..." : "Please create a profile first..."}
+            rows="1"
+            placeholder={user ? "Ask about form cues, progressive overload, recovery, or nutrition..." : "Set up your profile to chat with Arc..."}
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={isThinking || !user}
-            rows="1"
           />
           <div className="input-controls">
-            {messages.length > 1 && (
+            {messages.length > 2 && (
               <button
                 type="button"
-                className="clear-chat-btn"
+                className="btn btn-secondary btn-sm"
                 onClick={handleClearChat}
-                title="Reset session conversation"
-                disabled={isThinking}
+                title="Clear conversation"
               >
-                Reset
+                Clear
               </button>
             )}
             <button
               type="button"
-              className="send-button"
+              className="btn btn-primary"
+              disabled={isThinking || !inputMessage.trim() || !user}
               onClick={() => handleSendMessage()}
-              disabled={!inputMessage.trim() || isThinking || !user}
             >
-              {isThinking ? (
-                <span className="btn-spinner"></span>
-              ) : (
-                <span>Send</span>
-              )}
+              Send
             </button>
           </div>
         </div>
@@ -437,4 +391,3 @@ const Coach = () => {
 };
 
 export default Coach;
-

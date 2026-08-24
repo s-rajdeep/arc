@@ -96,7 +96,7 @@ async function runIngestion() {
   console.log(`Created ${allChunks.length} semantic chunks from ${rawDocs.length} documents.\n`);
 
   // 5. Generate Vector Embeddings (with title and topic context for enhanced semantic resolution)
-  console.log('Generating vector embeddings for chunks (using OpenAI or fallback embedding engine)...');
+  console.log('Generating vector embeddings for chunks (using Google Gemini text-embedding-004 or deterministic fallback engine)...');
   const chunkTexts = allChunks.map(c => `${c.metadata.title}. Topic: ${c.metadata.topic}. ${c.content}`);
   const embeddings = await embeddingService.generateBatchEmbeddings(chunkTexts);
 

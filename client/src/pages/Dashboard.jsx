@@ -1,18 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import StatusBadge from '../components/StatusBadge';
-import { checkHealth, getUserById, getCurrentWorkout, getProgressSummary } from '../services/api';
+import { getUserById, getCurrentWorkout, getProgressSummary } from '../services/api';
 import './Dashboard.css';
 
 /**
- * Dashboard — Day 6 Polished Home Base
- *
- * Central command center summarizing real user profile stats, active workout routine,
- * weekly training consistency, quick AI Coach access, and progress highlights.
+ * Dashboard — Athlete Command Center
  */
 const Dashboard = () => {
   const navigate = useNavigate();
-  const [status, setStatus] = useState('Checking...');
   const [user, setUser] = useState(null);
   const [program, setProgram] = useState(null);
   const [progress, setProgress] = useState(null);
@@ -24,14 +19,6 @@ const Dashboard = () => {
   }, []);
 
   const loadDashboardData = async () => {
-    // Check backend health
-    try {
-      await checkHealth();
-      setStatus('Connected');
-    } catch (err) {
-      setStatus('Disconnected');
-    }
-
     const userId = localStorage.getItem('arc_user_id');
     if (userId) {
       try {
@@ -52,8 +39,7 @@ const Dashboard = () => {
         }
       } catch (err) {
         console.error('Error loading dashboard user data:', err);
-        setError('Unable to load your profile data.');
-        localStorage.removeItem('arc_user_id');
+        setError('Unable to load profile data.');
       }
     }
 
@@ -65,46 +51,30 @@ const Dashboard = () => {
     let timeGreeting = 'Good evening';
     if (hour < 12) timeGreeting = 'Good morning';
     else if (hour < 18) timeGreeting = 'Good afternoon';
-    return `${timeGreeting}, ${name}`;
+    return `${timeGreeting}, ${name || 'Athlete'}`;
   };
 
   if (loading) {
     return (
-      <div className="dashboard-container">
-        <div className="dashboard-skeleton">
-          <div className="skeleton-header"></div>
-          <div className="skeleton-grid">
-            <div className="skeleton-card"></div>
-            <div className="skeleton-card"></div>
-            <div className="skeleton-card"></div>
-            <div className="skeleton-card"></div>
-          </div>
+      <div className="dashboard-container container">
+        <div className="loading-container">
+          <div className="spinner"></div>
+          <p>Loading dashboard...</p>
         </div>
       </div>
     );
   }
 
-  // No Profile State
   if (!user) {
     return (
-      <div className="dashboard-container">
-        <div className="dashboard-header">
-          <div>
-            <h1>Arc Command Center</h1>
-            <p className="dashboard-subtitle">Personalized AI fitness and nutrition intelligence</p>
-          </div>
-          <StatusBadge status={status} />
-        </div>
-
+      <div className="dashboard-container container">
         <div className="no-profile-hero">
-          <div className="hero-badge">⚡ GET STARTED WITH ARC</div>
-          <h2>Welcome to Your Personal AI Coach</h2>
+          <h2>Welcome to Arc</h2>
           <p>
-            Complete your fitness profile to generate personalized workout routines,
-            tailored nutrition targets, and evidence-grounded AI coaching.
+            Complete your profile to generate personalized workout routines and track progress.
           </p>
-          <button className="primary-action-btn" onClick={() => navigate('/profile')}>
-            Set Up Fitness Profile →
+          <button className="btn btn-primary" onClick={() => navigate('/profile')}>
+            Set Up Fitness Profile
           </button>
         </div>
       </div>
@@ -112,259 +82,174 @@ const Dashboard = () => {
   }
 
   const workoutsThisWeek = progress?.stats?.workoutsThisWeek || 0;
-  const targetDays = user.daysPerWeek || 3;
+  const targetDays = user.daysPerWeek || 4;
   const consistencyPercent = Math.min(100, Math.round((workoutsThisWeek / targetDays) * 100));
   const currentWeight = progress?.weight?.current || user.weight;
   const weightDelta = progress?.weight?.delta;
   const nextWorkoutDay = program?.days?.[0];
+  const recentPR = progress?.personalRecords?.[0];
 
   return (
-    <div className="dashboard-container">
-      {/* Top Header */}
+    <div className="dashboard-container container">
+      {/* Header */}
       <div className="dashboard-header">
         <div>
-          <h1 className="greeting-title">{getGreeting(user.name)}</h1>
+          <h1 className="greeting-title">{getGreeting(user.name || user.username)}</h1>
           <p className="dashboard-subtitle">
-            Goal: <strong className="highlight-text">{user.goal || 'General Fitness'}</strong> • {user.experience || 'Beginner'} Level • {user.daysPerWeek || 3} Days/Week Target
+            Goal: <strong>{user.goal || 'General Fitness'}</strong> • {user.experience || 'Beginner'} • {user.daysPerWeek || 4} Days/Week Target
           </p>
-        </div>
-        <div className="header-meta">
-          <StatusBadge status={status} />
         </div>
       </div>
 
-      {error && <div className="dashboard-error-banner">{error}</div>}
+      {error && <div className="error-banner">{error}</div>}
 
-      {/* Primary Stats Ribbon */}
-      <div className="stats-ribbon">
-        {/* Weight Stat */}
-        <div className="ribbon-card">
-          <div className="ribbon-icon-box">⚖️</div>
-          <div className="ribbon-content">
-            <span className="ribbon-label">Current Weight</span>
-            <div className="ribbon-value-row">
-              <span className="ribbon-value">{currentWeight ? `${currentWeight} kg` : '—'}</span>
-              {weightDelta !== undefined && weightDelta !== 0 && (
-                <span className={`delta-pill ${weightDelta > 0 ? 'gain' : 'loss'}`}>
+      {/* TOP: TODAY'S FOCUS */}
+      <section className="dash-focus-card">
+        <div className="focus-header">
+          <span className="section-label">Today's Focus</span>
+          <span className="focus-split-name">{program ? program.name : 'No Active Split'}</span>
+        </div>
+
+        {program && nextWorkoutDay ? (
+          <div className="focus-body">
+            <div className="focus-left">
+              <h2 className="focus-day-title">{nextWorkoutDay.name}</h2>
+              <div className="focus-exercises-row">
+                {(nextWorkoutDay.exercises || []).map((ex, idx) => (
+                  <span key={idx} className="focus-ex-pill">
+                    {ex.name || ex.exerciseName}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="focus-actions">
+              <button
+                className="btn btn-primary btn-focus-start"
+                onClick={() => navigate('/workout')}
+              >
+                Start Workout
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="focus-empty">
+            <p>No active routine programmed yet.</p>
+            <button className="btn btn-primary btn-sm" onClick={() => navigate('/workout')}>
+              Generate or Build Workout
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* MIDDLE: PROGRESS SNAPSHOT */}
+      <section className="dash-snapshot-section">
+        <h2 className="snapshot-title">Progress Snapshot</h2>
+        <div className="snapshot-grid">
+          {/* Consistency */}
+          <div className="snapshot-card">
+            <span className="snapshot-label">Weekly Consistency</span>
+            <div className="snapshot-val-row">
+              <span className="snapshot-value">{workoutsThisWeek} / {targetDays}</span>
+              <span className="snapshot-unit">completed</span>
+            </div>
+            <div className="snapshot-progress-track">
+              <div className="snapshot-progress-fill" style={{ width: `${consistencyPercent}%` }}></div>
+            </div>
+            <span className="snapshot-subtext">{consistencyPercent}% of weekly target</span>
+          </div>
+
+          {/* Weight Trend */}
+          <div className="snapshot-card">
+            <span className="snapshot-label">Body Weight</span>
+            <div className="snapshot-val-row">
+              <span className="snapshot-value">{currentWeight ? `${currentWeight} kg` : '—'}</span>
+              {weightDelta !== undefined && weightDelta !== null && weightDelta !== 0 && (
+                <span className="snapshot-delta">
                   {weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg
                 </span>
               )}
             </div>
-          </div>
-          <Link to="/progress" className="ribbon-link" title="Update Weight">+</Link>
-        </div>
-
-        {/* Weekly Consistency */}
-        <div className="ribbon-card">
-          <div className="ribbon-icon-box">📅</div>
-          <div className="ribbon-content">
-            <span className="ribbon-label">Weekly Consistency</span>
-            <div className="ribbon-value-row">
-              <span className="ribbon-value">{workoutsThisWeek} / {targetDays}</span>
-              <span className="ribbon-subtext">Workouts</span>
-            </div>
-            <div className="ribbon-progress-track">
-              <div className="ribbon-progress-bar" style={{ width: `${consistencyPercent}%` }}></div>
-            </div>
-          </div>
-        </div>
-
-        {/* Total Sessions */}
-        <div className="ribbon-card">
-          <div className="ribbon-icon-box">🏆</div>
-          <div className="ribbon-content">
-            <span className="ribbon-label">Total Workouts</span>
-            <div className="ribbon-value-row">
-              <span className="ribbon-value">{progress?.stats?.totalWorkouts || 0}</span>
-              <span className="ribbon-subtext">Sessions Logged</span>
-            </div>
-          </div>
-        </div>
-
-        {/* AI RAG Status */}
-        <div className="ribbon-card">
-          <div className="ribbon-icon-box">🤖</div>
-          <div className="ribbon-content">
-            <span className="ribbon-label">Arc AI Coach</span>
-            <div className="ribbon-value-row">
-              <span className="ribbon-value status-online">RAG Ready</span>
-            </div>
-            <span className="ribbon-subtext">38 Knowledge Chunks</span>
-          </div>
-          <Link to="/coach" className="ribbon-link" title="Chat with Coach">→</Link>
-        </div>
-      </div>
-
-      {/* Main Command Center Grid */}
-      <div className="dashboard-main-grid">
-        {/* Left Column: Today's Workout Hero */}
-        <div className="dash-hero-card">
-          <div className="hero-card-header">
-            <div className="hero-badge-tag">🏋️ TRAINING PROGRAM</div>
-            {program && <span className="program-status-pill">Active</span>}
+            <Link to="/progress" className="snapshot-link">Log Check-In →</Link>
           </div>
 
-          {program ? (
-            <div className="hero-workout-content">
-              <h2 className="workout-plan-title">{program.name}</h2>
-              <p className="workout-plan-meta">
-                {program.days ? program.days.length : 0} Days Scheduled • {program.experience || user.experience} • {program.goal}
-              </p>
-
-              {nextWorkoutDay && (
-                <div className="next-workout-preview">
-                  <div className="preview-day-header">
-                    <span className="preview-label">Next Workout:</span>
-                    <span className="preview-day-name">{nextWorkoutDay.name}</span>
-                  </div>
-                  <div className="preview-exercises-pills">
-                    {(nextWorkoutDay.exercises || []).slice(0, 3).map((ex, idx) => (
-                      <span key={idx} className="preview-exercise-pill">
-                        {ex.name} ({ex.sets} × {ex.targetReps})
-                      </span>
-                    ))}
-                    {(nextWorkoutDay.exercises || []).length > 3 && (
-                      <span className="preview-exercise-more">
-                        +{(nextWorkoutDay.exercises.length - 3)} more
-                      </span>
-                    )}
-                  </div>
+          {/* PR / Heaviest Lift */}
+          <div className="snapshot-card">
+            <span className="snapshot-label">Recent PR</span>
+            {recentPR ? (
+              <>
+                <div className="snapshot-val-row">
+                  <span className="snapshot-value-highlight">{recentPR.exerciseName}</span>
                 </div>
-              )}
-
-              <div className="hero-actions-row">
-                <button
-                  className="start-workout-btn primary"
-                  onClick={() => navigate('/workout')}
-                >
-                  ▶ Start Today's Workout
-                </button>
-                <Link to="/workout" className="secondary-outline-btn">
-                  View Full Schedule
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="hero-empty-workout">
-              <h3>No Workout Program Generated Yet</h3>
-              <p>
-                Arc can design a science-backed weekly routine tailored specifically to your goal (<strong>{user.goal}</strong>) and schedule.
-              </p>
-              <button
-                className="start-workout-btn primary"
-                onClick={() => navigate('/workout')}
-              >
-                ⚡ Generate AI Workout Routine →
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Right Column: AI Coach Quick Hub */}
-        <div className="dash-coach-card">
-          <div className="hero-card-header">
-            <div className="hero-badge-tag">🤖 ARC AI COACH</div>
-            <span className="coach-pill-mini">Evidence Grounded</span>
-          </div>
-
-          <div className="coach-card-body">
-            <h3>Ask Arc Coach</h3>
-            <p className="coach-intro-text">
-              Arc personalizes answers based on your profile ({user.weight ? `${user.weight}kg, ` : ''}{user.goal}) and logged performance.
-            </p>
-
-            <div className="quick-coach-prompts">
-              <button 
-                className="coach-prompt-btn"
-                onClick={() => navigate('/coach')}
-              >
-                <span className="prompt-spark">✨</span>
-                <span>"What should I focus on in today's workout?"</span>
-              </button>
-
-              <button 
-                className="coach-prompt-btn"
-                onClick={() => navigate('/coach')}
-              >
-                <span className="prompt-spark">✨</span>
-                <span>"Should I increase my weight on incline bench?"</span>
-              </button>
-
-              <button 
-                className="coach-prompt-btn"
-                onClick={() => navigate('/coach')}
-              >
-                <span className="prompt-spark">✨</span>
-                <span>"How much protein should I aim for daily?"</span>
-              </button>
-            </div>
-
-            <Link to="/coach" className="open-coach-full-btn">
-              Open Full AI Coach Chat →
-            </Link>
+                <span className="snapshot-subtext">{recentPR.heaviestWeightKg} kg × {recentPR.heaviestWeightReps} reps</span>
+              </>
+            ) : (
+              <>
+                <div className="snapshot-val-row">
+                  <span className="snapshot-value">{progress?.stats?.totalWorkouts || 0}</span>
+                  <span className="snapshot-unit">workouts</span>
+                </div>
+                <span className="snapshot-subtext">Total logged sessions</span>
+              </>
+            )}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Bottom Row: Profile & Quick Info */}
-      <div className="dashboard-bottom-grid">
-        {/* User Profile Snapshot */}
-        <div className="dash-sub-card">
-          <div className="sub-card-header">
-            <h4>Profile Snapshot</h4>
-            <Link to="/profile" className="edit-link">Edit Profile ↗</Link>
+      {/* BOTTOM: QUICK ACTIONS & RECENT ACTIVITY */}
+      <section className="dash-bottom-section">
+        {/* Recent Workouts */}
+        <div className="dash-activity-card">
+          <div className="dash-card-header">
+            <h3>Recent Sessions</h3>
+            <Link to="/progress" className="dash-text-link">All History →</Link>
           </div>
-          <div className="profile-stats-table">
-            <div className="stat-row">
-              <span className="row-label">Age / Height</span>
-              <span className="row-val">
-                {user.age ? `${user.age} yrs` : '—'} • {user.height ? `${user.height} cm` : '—'}
-              </span>
-            </div>
-            <div className="stat-row">
-              <span className="row-label">Equipment</span>
-              <span className="row-val">
-                {user.equipment && user.equipment.length > 0 ? user.equipment.join(', ') : 'Standard Gym'}
-              </span>
-            </div>
-            <div className="stat-row">
-              <span className="row-label">Diet Preference</span>
-              <span className="row-val">{user.diet || 'No Preference'}</span>
-            </div>
-          </div>
-        </div>
 
-        {/* Recent Performance Snapshot */}
-        <div className="dash-sub-card">
-          <div className="sub-card-header">
-            <h4>Recent Activity</h4>
-            <Link to="/progress" className="edit-link">View Progress ↗</Link>
-          </div>
           {progress?.recentSessions && progress.recentSessions.length > 0 ? (
-            <div className="recent-mini-sessions">
-              {progress.recentSessions.slice(0, 2).map((s, idx) => (
-                <div key={idx} className="mini-session-item">
-                  <div className="mini-session-title">
+            <div className="activity-list">
+              {progress.recentSessions.slice(0, 3).map((s, idx) => (
+                <div key={idx} className="activity-row">
+                  <div>
                     <strong>{s.dayName}</strong>
-                    <span className="mini-date">{new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                    <span className="activity-date">{new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                   </div>
-                  <div className="mini-meta">
-                    ⏱ {s.durationMinutes || 45} mins • {s.exerciseCount} exercises logged
-                  </div>
+                  <span className="activity-meta">{s.durationMinutes || 45} mins • {s.exerciseCount} exercises</span>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="empty-sub-card">
-              <p>No workout sessions logged yet. Complete a workout to see performance analytics.</p>
-              <Link to="/workout" className="action-text-btn">+ Start a Workout</Link>
+            <div className="empty-activity">
+              <p>No workout sessions logged yet.</p>
+              <button className="btn btn-secondary btn-xs" onClick={() => navigate('/workout')}>
+                Log a Session
+              </button>
             </div>
           )}
         </div>
-      </div>
+
+        {/* Quick Actions Hub */}
+        <div className="dash-actions-card">
+          <div className="dash-card-header">
+            <h3>Quick Actions</h3>
+          </div>
+          <div className="quick-action-buttons">
+            <button className="quick-btn" onClick={() => navigate('/workout')}>
+              <span className="qb-title">Train Now</span>
+              <span className="qb-desc">Log active split or personal workout</span>
+            </button>
+            <button className="quick-btn" onClick={() => navigate('/nutrition')}>
+              <span className="qb-title">Log Meal</span>
+              <span className="qb-desc">Record food items & check daily macros</span>
+            </button>
+            <button className="quick-btn" onClick={() => navigate('/coach')}>
+              <span className="qb-title">Ask Coach</span>
+              <span className="qb-desc">Get science-backed training advice</span>
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };
 
 export default Dashboard;
-

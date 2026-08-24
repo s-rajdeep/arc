@@ -1,4 +1,4 @@
-const OpenAI = require('openai');
+const llmProvider = require('./providers/llmProvider');
 const User = require('../models/User');
 const WorkoutProgram = require('../models/WorkoutProgram');
 const retrievalService = require('./retrievalService');
@@ -10,21 +10,6 @@ const retrievalService = require('./retrievalService');
  * the user's profile, training goals, equipment, and RAG knowledge retrieval.
  * Enforces structured JSON output and thorough schema validation before saving to MongoDB.
  */
-
-let openaiClient = null;
-
-function getOpenAIClient() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY is not configured in server environment variables.');
-  }
-
-  if (!openaiClient || openaiClient.apiKey !== apiKey) {
-    openaiClient = new OpenAI({ apiKey });
-  }
-
-  return openaiClient;
-}
 
 /**
  * Fallback deterministic generator for offline testing or when OpenAI API key is unavailable.
@@ -144,19 +129,54 @@ function generateDeterministicFallbackProgram(user) {
       }
     ];
   } else {
-    // 5-6 Day Push/Pull/Legs or Bodypart Split
+    // 5-6 Day Push/Pull/Legs or Bodypart Split — uses REAL exercise names
     programName = `${daysPerWeek}-Day Targeted ${goal} Program`;
+
+    const splitExerciseMap = {
+      'Push': [
+        { name: pressMovement, sets: 4, targetReps: '6-8', restSeconds: 150, notes: 'Primary compound press — full range of motion.' },
+        { name: 'Incline Dumbbell Press', sets: 3, targetReps: '8-10', restSeconds: 90, notes: 'Upper chest focus at 30-degree incline.' },
+        { name: shoulderMovement, sets: 3, targetReps: '8-10', restSeconds: 90, notes: 'Brace core, press vertically.' },
+        { name: isolationMovement, sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Lead with elbows, controlled descent.' }
+      ],
+      'Pull': [
+        { name: rowMovement, sets: 4, targetReps: '8-10', restSeconds: 120, notes: 'Drive elbows back, full scapular retraction.' },
+        { name: 'Pull-ups / Lat Pulldowns', sets: 3, targetReps: '8-12', restSeconds: 90, notes: 'Full stretch at top, chin over bar.' },
+        { name: 'Face Pull', sets: 3, targetReps: '15-20', restSeconds: 60, notes: 'Rear delt and rotator cuff health.' },
+        { name: 'Bicep Curls', sets: 3, targetReps: '10-14', restSeconds: 60, notes: 'Keep elbows pinned to sides.' }
+      ],
+      'Legs': [
+        { name: legMovement, sets: 4, targetReps: '6-8', restSeconds: 180, notes: 'Hit parallel depth, knees tracking toes.' },
+        { name: hingeMovement, sets: 3, targetReps: '8-10', restSeconds: 120, notes: 'Hinge at hips, feel hamstring stretch.' },
+        { name: 'Leg Press', sets: 3, targetReps: '10-12', restSeconds: 90, notes: 'Controlled descent, no knee lockout.' },
+        { name: 'Standing Calf Raise', sets: 4, targetReps: '12-15', restSeconds: 60, notes: '2-second pause at full stretch.' }
+      ],
+      'Upper Body': [
+        { name: pressMovement, sets: 3, targetReps: '8-10', restSeconds: 120, notes: 'Compound pressing movement.' },
+        { name: rowMovement, sets: 3, targetReps: '8-10', restSeconds: 90, notes: 'Horizontal pull — squeeze shoulder blades.' },
+        { name: isolationMovement, sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Lateral deltoid isolation.' },
+        { name: 'Cable Triceps Pushdown', sets: 3, targetReps: '10-14', restSeconds: 60, notes: 'Full elbow extension.' }
+      ],
+      'Lower Body': [
+        { name: legMovement, sets: 4, targetReps: '8-10', restSeconds: 150, notes: 'Primary lower body compound.' },
+        { name: hingeMovement, sets: 3, targetReps: '8-10', restSeconds: 120, notes: 'Posterior chain emphasis.' },
+        { name: 'Bulgarian Split Squat', sets: 3, targetReps: '10-12', restSeconds: 90, notes: 'Unilateral quad and glute focus.' },
+        { name: 'Standing Calf Raise', sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Full range of motion.' }
+      ],
+      'Conditioning & Core': [
+        { name: 'Plank / Core Hold', sets: 3, targetReps: '45-60 sec', restSeconds: 60, notes: 'Brace core as if expecting impact.' },
+        { name: 'Hanging Knee / Leg Raise', sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Control the swing, posterior pelvic tilt at top.' },
+        { name: 'Cable Woodchopper', sets: 3, targetReps: '12-15 per side', restSeconds: 60, notes: 'Rotate through thoracic spine.' }
+      ]
+    };
+
     const splits = ['Push', 'Pull', 'Legs', 'Upper Body', 'Lower Body', 'Conditioning & Core'];
     for (let i = 0; i < daysPerWeek; i++) {
       const splitType = splits[i % splits.length];
       days.push({
         dayNumber: i + 1,
         name: `Day ${i + 1} — ${splitType}`,
-        exercises: [
-          { name: `Target ${splitType} Compound Movement`, sets: 3, targetReps: '8-12', restSeconds: 120, notes: 'Controlled tempo 2-0-1.' },
-          { name: `Secondary ${splitType} Exercise`, sets: 3, targetReps: '10-12', restSeconds: 90, notes: 'Full contraction.' },
-          { name: `${splitType} Accessory Exercise`, sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'High mind-muscle connection.' }
-        ]
+        exercises: splitExerciseMap[splitType] || splitExerciseMap['Push']
       });
     }
   }
@@ -291,12 +311,10 @@ async function generateWorkoutProgram(userId) {
 
   let programData = null;
 
-  // 2. Call LLM if API Key is available
-  if (process.env.OPENAI_API_KEY) {
+  // 2. Call LLM provider if configured
+  if (llmProvider.isConfigured()) {
     try {
-      const client = getOpenAIClient();
-      const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-
+      const systemPrompt = 'You are Arc, a precision strength and conditioning programming AI. You output strict JSON only matching the exact requested schema.';
       const prompt = `You are Arc's expert exercise physiologist and strength coach.
 Generate a structured, evidence-based weekly workout program tailored exactly to the following user profile and scientific evidence:
 
@@ -335,20 +353,14 @@ You MUST respond with valid, structured JSON ONLY matching this exact schema:
 
 Include exactly ${user.daysPerWeek || 3} workout days. Choose exercises strictly compatible with their available equipment.`;
 
-      const response = await client.chat.completions.create({
-        model,
-        messages: [
-          { role: 'system', content: 'You are Arc, a precision strength and conditioning programming AI. You output strict JSON only.' },
-          { role: 'user', content: prompt }
-        ],
-        response_format: { type: 'json_object' },
-        temperature: 0.5,
-        max_tokens: 1500
+      const parsed = await llmProvider.generateStructuredJSON({
+        systemPrompt,
+        prompt,
+        temperature: 0.4,
+        maxTokens: 1800
       });
 
-      const rawJson = response.choices?.[0]?.message?.content;
-      if (rawJson) {
-        const parsed = JSON.parse(rawJson);
+      if (parsed) {
         programData = validateWorkoutProgramData(parsed);
       }
     } catch (llmError) {

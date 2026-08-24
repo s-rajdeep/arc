@@ -1,21 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { getCurrentWorkout, generateWorkoutProgram, logWorkoutSession, getUserById } from '../services/api';
+import { getCurrentWorkout, generateWorkoutProgram, logWorkoutSession, getUserById, getExercises } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import './Workout.css';
 
 /**
- * Workout Page — Day 6 Polished Workout System & Live Logger
- * 
- * Features:
- * 1. Overview of active AI-generated weekly workout program with day selector tabs.
- * 2. Exercise cards with target sets, target reps, rest periods, and coaching cues.
- * 3. One-click AI routine generation tailored to user profile.
- * 4. Interactive Live Workout Session Logger with stopwatch, set adder/remover,
- *    live validation, and instant persistence to MongoDB.
+ * Workout Page — Active Programs & Personal Workouts
  */
-
 const Workout = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const [user, setUser] = useState(null);
   const [program, setProgram] = useState(null);
   const [selectedDayIndex, setSelectedDayIndex] = useState(0);
@@ -24,7 +18,22 @@ const Workout = () => {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  // Active workout session tracking
+  // Mode: 'program' | 'personal'
+  const [activeTab, setActiveTab] = useState('program');
+
+  // Personal Workout Builder State
+  const [personalWorkout, setPersonalWorkout] = useState({
+    name: 'Personal Workout',
+    exercises: []
+  });
+
+  // Exercise catalog for picker
+  const [exerciseCatalog, setExerciseCatalog] = useState([]);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState('');
+  const [pickerCategory, setPickerCategory] = useState('All');
+
+  // Live active session state
   const [activeSession, setActiveSession] = useState(null);
   const [sessionDuration, setSessionDuration] = useState(0);
   const [submittingSession, setSubmittingSession] = useState(false);
@@ -33,7 +42,7 @@ const Workout = () => {
     loadUserAndProgram();
   }, []);
 
-  // Timer for active workout session
+  // Timer for active session
   useEffect(() => {
     let interval = null;
     if (activeSession) {
@@ -56,12 +65,18 @@ const Workout = () => {
     }
 
     try {
-      const userData = await getUserById(userId);
-      setUser(userData);
+      const [userData, workoutRes, exRes] = await Promise.all([
+        getUserById(userId),
+        getCurrentWorkout(userId).catch(() => null),
+        getExercises().catch(() => ({ exercises: [] }))
+      ]);
 
-      const res = await getCurrentWorkout(userId);
-      if (res && res.program) {
-        setProgram(res.program);
+      setUser(userData);
+      if (workoutRes && workoutRes.program) {
+        setProgram(workoutRes.program);
+      }
+      if (exRes && exRes.exercises) {
+        setExerciseCatalog(exRes.exercises);
       }
     } catch (err) {
       console.error('Error loading workout data:', err);
@@ -80,44 +95,43 @@ const Workout = () => {
     setGenerating(true);
     setError('');
     setSuccessMessage('');
+    toast.info('Designing tailored workout program...');
 
     try {
       const res = await generateWorkoutProgram(user._id);
       if (res && res.program) {
         setProgram(res.program);
         setSelectedDayIndex(0);
-        setSuccessMessage('Your personalized AI workout routine has been generated!');
+        setSuccessMessage('Your personalized workout routine has been generated.');
+        toast.success('Workout routine generated successfully.');
       }
     } catch (err) {
       console.error('Failed to generate program:', err);
-      setError(err.message || 'Could not generate workout program. Please try again.');
+      const errMsg = err.message || 'Could not generate workout program. Please try again.';
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setGenerating(false);
     }
   };
 
-  // Start active workout session for the selected day
-  const handleStartWorkout = (day) => {
+  // Start active workout from Program Day
+  const handleStartProgramWorkout = (day) => {
     if (!day || !day.exercises) return;
 
     const sessionExercises = day.exercises.map(ex => {
-      const targetSetsCount = Math.max(1, ex.sets || 3);
+      const count = Math.max(1, ex.sets || 3);
       const initialSets = [];
-      for (let s = 1; s <= targetSetsCount; s++) {
-        initialSets.push({
-          setNumber: s,
-          weight: '',
-          reps: '',
-          completed: false
-        });
+      for (let s = 1; s <= count; s++) {
+        initialSets.push({ setNumber: s, weight: '', reps: '', completed: false });
       }
 
       return {
-        exerciseName: ex.name,
+        exerciseName: ex.name || ex.exerciseName,
         targetSets: ex.sets,
         targetReps: ex.targetReps,
-        restSeconds: ex.restSeconds,
-        notes: ex.notes,
+        restSeconds: ex.restSeconds || 90,
+        notes: ex.notes || '',
         sets: initialSets
       };
     });
@@ -134,6 +148,85 @@ const Workout = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Start active workout from Personal Workout
+  const handleStartPersonalWorkout = () => {
+    if (!personalWorkout.exercises || personalWorkout.exercises.length === 0) {
+      toast.error('Add at least one exercise to your personal workout.');
+      return;
+    }
+
+    const sessionExercises = personalWorkout.exercises.map(ex => {
+      const count = Math.max(1, ex.targetSets || 3);
+      const initialSets = [];
+      for (let s = 1; s <= count; s++) {
+        initialSets.push({ setNumber: s, weight: '', reps: '', completed: false });
+      }
+
+      return {
+        exerciseName: ex.exerciseName,
+        targetSets: ex.targetSets,
+        targetReps: ex.targetReps,
+        restSeconds: ex.restSeconds || 90,
+        notes: ex.notes || '',
+        sets: initialSets
+      };
+    });
+
+    setActiveSession({
+      dayNumber: 1,
+      dayName: personalWorkout.name || 'Personal Workout',
+      exercises: sessionExercises,
+      startTime: new Date()
+    });
+
+    setSuccessMessage('');
+    setError('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Personal builder operations
+  const handleAddExerciseToPersonal = (exerciseName) => {
+    setPersonalWorkout(prev => ({
+      ...prev,
+      exercises: [
+        ...prev.exercises,
+        {
+          exerciseName,
+          targetSets: 3,
+          targetReps: '8-12',
+          restSeconds: 90,
+          notes: ''
+        }
+      ]
+    }));
+    setIsPickerOpen(false);
+    toast.info(`Added ${exerciseName}`);
+  };
+
+  const handleRemovePersonalExercise = (index) => {
+    setPersonalWorkout(prev => ({
+      ...prev,
+      exercises: prev.exercises.filter((_, idx) => idx !== index)
+    }));
+  };
+
+  const handleMovePersonalExercise = (index, direction) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= personalWorkout.exercises.length) return;
+    const updated = [...personalWorkout.exercises];
+    const temp = updated[index];
+    updated[index] = updated[targetIndex];
+    updated[targetIndex] = temp;
+    setPersonalWorkout(prev => ({ ...prev, exercises: updated }));
+  };
+
+  const handleUpdatePersonalExerciseField = (index, field, value) => {
+    const updated = [...personalWorkout.exercises];
+    updated[index] = { ...updated[index], [field]: value };
+    setPersonalWorkout(prev => ({ ...prev, exercises: updated }));
+  };
+
+  // Live session update methods
   const handleUpdateSet = (exerciseIndex, setIndex, field, value) => {
     if (!activeSession) return;
 
@@ -145,7 +238,6 @@ const Workout = () => {
       [field]: value
     };
 
-    // Auto-mark completed if both valid numeric weight and reps are present
     if (field === 'weight' || field === 'reps') {
       const weightVal = field === 'weight' ? value : currentSets[setIndex].weight;
       const repsVal = field === 'reps' ? value : currentSets[setIndex].reps;
@@ -198,10 +290,8 @@ const Workout = () => {
 
   const handleFinishWorkout = async () => {
     if (!activeSession || !user) return;
-
     setError('');
 
-    // Validate sets across all exercises
     let hasAtLeastOneLoggedSet = false;
     const payloadExercises = [];
 
@@ -216,11 +306,11 @@ const Workout = () => {
           const numReps = Number(s.reps);
 
           if (isNaN(numWeight) || numWeight < 0) {
-            setError(`Invalid weight for Set ${s.setNumber} on "${ex.exerciseName}". Weight cannot be negative.`);
+            setError(`Invalid weight for Set ${s.setNumber} on "${ex.exerciseName}".`);
             return;
           }
           if (isNaN(numReps) || numReps <= 0) {
-            setError(`Invalid reps for Set ${s.setNumber} on "${ex.exerciseName}". Reps must be greater than 0.`);
+            setError(`Invalid reps for Set ${s.setNumber} on "${ex.exerciseName}".`);
             return;
           }
 
@@ -234,7 +324,6 @@ const Workout = () => {
         }
       }
 
-      // If user logged no sets for this specific exercise, fallback to a single default completed set or 0
       const setsToSubmit = validSets.length > 0 ? validSets : [{
         setNumber: 1,
         weight: 0,
@@ -250,7 +339,7 @@ const Workout = () => {
     }
 
     if (!hasAtLeastOneLoggedSet) {
-      if (!window.confirm('No sets were populated with weights and reps. Do you still want to log this workout session?')) {
+      if (!window.confirm('No weights and reps were logged. Do you still want to complete and save this workout session?')) {
         return;
       }
     }
@@ -260,7 +349,7 @@ const Workout = () => {
     try {
       const durationMinutes = Math.max(1, Math.round(sessionDuration / 60));
 
-      await logWorkoutSession({
+      const res = await logWorkoutSession({
         userId: user._id,
         workoutProgramId: program ? program._id : null,
         workoutDayName: activeSession.dayName,
@@ -270,18 +359,26 @@ const Workout = () => {
       });
 
       setActiveSession(null);
-      setSuccessMessage(`Workout logged successfully! (${durationMinutes} mins, ${payloadExercises.length} exercises). View your updated performance on the Progress page.`);
+      let prNote = '';
+      if (res.newPRs && res.newPRs.length > 0) {
+        prNote = ` (${res.newPRs.length} new PR achieved!)`;
+      }
+      const successTxt = `Workout saved (${durationMinutes} min, ${payloadExercises.length} exercises).${prNote}`;
+      setSuccessMessage(successTxt);
+      toast.success(successTxt);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('Failed to log workout session:', err);
-      setError(err.message || 'Failed to save workout session. Please try again.');
+      const errMsg = err.message || 'Failed to save workout session.';
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setSubmittingSession(false);
     }
   };
 
   const handleCancelWorkout = () => {
-    if (window.confirm('Discard active workout session? Unsaved logged sets will be lost.')) {
+    if (window.confirm('Discard active workout session? Unsaved sets will be lost.')) {
       setActiveSession(null);
     }
   };
@@ -292,57 +389,47 @@ const Workout = () => {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const filteredPickerExercises = exerciseCatalog.filter((ex) => {
+    const matchCat = pickerCategory === 'All' || ex.category?.toLowerCase() === pickerCategory.toLowerCase();
+    const matchSearch = !pickerSearch || ex.name.toLowerCase().includes(pickerSearch.toLowerCase()) || ex.primaryMuscles?.some(m => m.toLowerCase().includes(pickerSearch.toLowerCase()));
+    return matchCat && matchSearch;
+  });
+
+  const categories = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full Body'];
+
   if (loading) {
     return (
-      <div className="workout-container">
+      <div className="workout-container container">
         <div className="workout-loading">
-          <div className="spinner-mini" style={{ width: '28px', height: '28px', margin: '0 auto 1rem' }}></div>
-          <p>Loading workout routine...</p>
+          <div className="spinner"></div>
+          <p>Loading workout data...</p>
         </div>
       </div>
     );
   }
 
-  if (!user) {
-    return (
-      <div className="workout-container">
-        <div className="no-profile-card">
-          <div className="empty-icon">🏋️‍♂️</div>
-          <h2>Create Profile to Unlock Workouts</h2>
-          <p>Arc builds evidence-grounded, personalized workout routines based on your training experience, frequency, equipment, and goals.</p>
-          <button className="primary-btn" onClick={() => navigate('/profile')}>
-            Set Up Fitness Profile →
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ----------------------------------------------------
-  // ACTIVE LIVE WORKOUT LOGGING VIEW
-  // ----------------------------------------------------
+  // ====================================================
+  // LIVE WORKOUT SESSION VIEW
+  // ====================================================
   if (activeSession) {
     return (
-      <div className="workout-container">
+      <div className="workout-container container">
         <div className="active-session-header">
           <div className="active-session-info">
-            <div className="live-tag-row">
-              <span className="live-pulse-dot"></span>
-              <span className="live-pill">LIVE SESSION IN PROGRESS</span>
-            </div>
+            <span className="live-status-pill">Active Session</span>
             <h2>{activeSession.dayName}</h2>
-            <div className="timer-badge">⏱ {formatTimer(sessionDuration)}</div>
+            <span className="timer-badge">{formatTimer(sessionDuration)}</span>
           </div>
           <div className="active-session-actions">
-            <button className="cancel-btn" onClick={handleCancelWorkout}>
+            <button className="btn btn-secondary" onClick={handleCancelWorkout}>
               Discard
             </button>
             <button
-              className="finish-btn"
+              className="btn btn-primary"
               onClick={handleFinishWorkout}
               disabled={submittingSession}
             >
-              {submittingSession ? 'Saving Session...' : '✓ Complete Workout'}
+              {submittingSession ? 'Saving...' : 'Complete Workout'}
             </button>
           </div>
         </div>
@@ -355,32 +442,44 @@ const Workout = () => {
               <div className="session-exercise-header">
                 <div>
                   <div className="exercise-title-row">
-                    <span className="exercise-chip-idx">#{exIndex + 1}</span>
+                    <span className="exercise-chip-idx">{exIndex + 1}</span>
                     <h3>{ex.exerciseName}</h3>
                   </div>
                   <p className="exercise-target-sub">
                     Target: {ex.targetSets} sets × {ex.targetReps} reps • Rest: {ex.restSeconds}s
                   </p>
                 </div>
-                {ex.notes && <span className="exercise-cue">💡 {ex.notes}</span>}
               </div>
 
               <div className="sets-table-wrapper">
-                <table className="sets-table">
-                  <thead>
-                    <tr>
-                      <th>Set</th>
-                      <th>Weight (kg)</th>
-                      <th>Reps</th>
-                      <th>Status</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ex.sets.map((set, setIndex) => (
-                      <tr key={setIndex} className={set.completed ? 'set-row completed' : 'set-row'}>
-                        <td className="set-num-cell">Set {set.setNumber}</td>
-                        <td>
+                <div className="sets-table-header desktop-only">
+                  <span className="col-set">Set</span>
+                  <span className="col-weight">Weight (kg)</span>
+                  <span className="col-reps">Reps</span>
+                  <span className="col-status">Status</span>
+                  <span className="col-action"></span>
+                </div>
+
+                <div className="sets-list-container">
+                  {ex.sets.map((set, setIndex) => (
+                    <div key={setIndex} className={set.completed ? 'set-row-item completed' : 'set-row-item'}>
+                      <div className="set-cell-header-mobile">
+                        <span className="set-num-badge">Set {set.setNumber}</span>
+                        {ex.sets.length > 1 && (
+                          <button
+                            type="button"
+                            className="remove-set-btn-inline"
+                            onClick={() => handleRemoveSet(exIndex, setIndex)}
+                            title="Remove set"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="set-inputs-row">
+                        <div className="set-input-group">
+                          <label className="mobile-set-label">Weight (kg)</label>
                           <input
                             type="number"
                             step="0.5"
@@ -390,8 +489,10 @@ const Workout = () => {
                             onChange={(e) => handleUpdateSet(exIndex, setIndex, 'weight', e.target.value)}
                             className="set-input"
                           />
-                        </td>
-                        <td>
+                        </div>
+
+                        <div className="set-input-group">
+                          <label className="mobile-set-label">Reps</label>
                           <input
                             type="number"
                             min="1"
@@ -400,17 +501,19 @@ const Workout = () => {
                             onChange={(e) => handleUpdateSet(exIndex, setIndex, 'reps', e.target.value)}
                             className="set-input"
                           />
-                        </td>
-                        <td>
+                        </div>
+
+                        <div className="set-btn-group">
                           <button
                             type="button"
                             className={set.completed ? 'check-set-btn done' : 'check-set-btn'}
                             onClick={() => handleUpdateSet(exIndex, setIndex, 'completed', !set.completed)}
                           >
-                            {set.completed ? '✓ Done' : '○ Mark Done'}
+                            {set.completed ? '✓ Completed' : 'Mark Done'}
                           </button>
-                        </td>
-                        <td>
+                        </div>
+
+                        <div className="set-remove-group desktop-only">
                           {ex.sets.length > 1 && (
                             <button
                               type="button"
@@ -421,16 +524,16 @@ const Workout = () => {
                               ✕
                             </button>
                           )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
 
                 <div className="add-set-bar">
                   <button
                     type="button"
-                    className="add-set-btn"
+                    className="btn btn-secondary btn-xs"
                     onClick={() => handleAddSet(exIndex)}
                   >
                     + Add Set
@@ -443,41 +546,48 @@ const Workout = () => {
 
         <div className="bottom-finish-bar">
           <button
-            className="finish-btn large"
+            className="btn btn-primary btn-large"
             onClick={handleFinishWorkout}
             disabled={submittingSession}
           >
-            {submittingSession ? 'Saving Session...' : '✓ Finish & Log Workout to Arc'}
+            {submittingSession ? 'Saving...' : 'Finish & Save Workout'}
           </button>
         </div>
       </div>
     );
   }
 
-  // ----------------------------------------------------
-  // WORKOUT PROGRAM OVERVIEW VIEW
-  // ----------------------------------------------------
+  // ====================================================
+  // WORKOUT DASHBOARD (ACTIVE PROGRAM & PERSONAL WORKOUT)
+  // ====================================================
   const currentDay = program && program.days && program.days[selectedDayIndex]
     ? program.days[selectedDayIndex]
     : null;
 
   return (
-    <div className="workout-container">
+    <div className="workout-container container">
       <div className="workout-header">
         <div>
-          <h1>Arc Workout Plan</h1>
+          <h1>Workout</h1>
           <p className="workout-subtitle">
-            Personalized, science-backed training routines grounded in your goals and available equipment.
+            Execute your structured active split or build a custom personal workout session.
           </p>
         </div>
 
-        <div className="header-actions">
+        <div className="workout-mode-tabs">
           <button
-            className="generate-btn"
-            onClick={handleGenerateProgram}
-            disabled={generating}
+            type="button"
+            className={`mode-tab-btn ${activeTab === 'program' ? 'active' : ''}`}
+            onClick={() => setActiveTab('program')}
           >
-            {generating ? '✨ Generating Routine...' : program ? '⚡ Regenerate Plan' : '✨ Generate AI Workout Plan'}
+            Active Program
+          </button>
+          <button
+            type="button"
+            className={`mode-tab-btn ${activeTab === 'personal' ? 'active' : ''}`}
+            onClick={() => setActiveTab('personal')}
+          >
+            Personal Workout
           </button>
         </div>
       </div>
@@ -490,110 +600,321 @@ const Workout = () => {
       )}
       {error && <div className="workout-banner error">{error}</div>}
 
-      {!program ? (
-        <div className="empty-program-card">
-          <div className="empty-icon">🏋️‍♂️</div>
-          <h2>No Workout Program Generated Yet</h2>
-          <p>
-            Arc will design a complete weekly routine tailored to your goal (<strong>{user.goal}</strong>),
-            experience level (<strong>{user.experience}</strong>), and schedule (<strong>{user.daysPerWeek} days/week</strong>).
-          </p>
-          <button
-            className="primary-btn generate-large"
-            onClick={handleGenerateProgram}
-            disabled={generating}
-          >
-            {generating ? 'Designing Your Program with AI...' : '⚡ Generate My AI Workout Program'}
-          </button>
-        </div>
-      ) : (
-        <div className="program-display">
-          {/* Program Meta Banner */}
-          <div className="program-meta-card">
-            <div className="meta-left">
-              <h2>{program.name}</h2>
-              <div className="meta-pills">
-                <span className="pill">🎯 {program.goal}</span>
-                <span className="pill">📅 {program.daysPerWeek || program.days?.length} Days / Week</span>
-                <span className="pill">💪 {program.experience || user.experience}</span>
-              </div>
-            </div>
-            {currentDay && (
-              <div className="meta-right">
-                <button
-                  className="start-workout-btn"
-                  onClick={() => handleStartWorkout(currentDay)}
-                >
-                  ▶ Start: {currentDay.name.split('—')[1] || currentDay.name}
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Day Selection Tabs */}
-          <div className="day-tabs">
-            {program.days.map((day, idx) => (
+      {/* TAB 1: ACTIVE PROGRAM */}
+      {activeTab === 'program' && (
+        <div className="program-section">
+          {!program ? (
+            <div className="empty-program-card">
+              <h2>No Program Generated</h2>
+              <p>
+                Arc can design a complete weekly routine tailored to your goal (<strong>{user?.goal || 'General Fitness'}</strong>) and schedule.
+              </p>
               <button
-                key={idx}
-                className={selectedDayIndex === idx ? 'day-tab active' : 'day-tab'}
-                onClick={() => setSelectedDayIndex(idx)}
+                className="btn btn-primary"
+                onClick={handleGenerateProgram}
+                disabled={generating}
               >
-                <span className="tab-day-num">Day {day.dayNumber || (idx + 1)}</span>
-                <span className="tab-day-name">{day.name.split('—')[1] || day.name}</span>
+                {generating ? 'Generating Program...' : 'Generate Workout Routine'}
               </button>
-            ))}
-          </div>
-
-          {/* Selected Day Exercise List */}
-          {currentDay && (
-            <div className="day-details-card">
-              <div className="day-title-bar">
-                <div>
-                  <h3>{currentDay.name}</h3>
-                  <p className="day-summary">{currentDay.exercises.length} exercises programmed</p>
+            </div>
+          ) : (
+            <div className="program-display">
+              <div className="program-meta-card">
+                <div className="meta-left">
+                  <span className="badge-subtle">Active Program</span>
+                  <h2>{program.name}</h2>
+                  <div className="meta-pills">
+                    <span className="pill">{program.goal}</span>
+                    <span className="pill">{program.daysPerWeek || program.days?.length} Days / Week</span>
+                    <span className="pill">{program.experience || user?.experience}</span>
+                  </div>
                 </div>
-                <button
-                  className="start-workout-btn"
-                  onClick={() => handleStartWorkout(currentDay)}
-                >
-                  ▶ Start This Workout
-                </button>
+
+                <div className="meta-right">
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleGenerateProgram}
+                    disabled={generating}
+                  >
+                    {generating ? 'Regenerating...' : 'Regenerate'}
+                  </button>
+                </div>
               </div>
 
-              <div className="exercise-cards-grid">
-                {currentDay.exercises.map((exercise, idx) => (
-                  <div key={idx} className="exercise-card">
-                    <div className="exercise-card-header">
-                      <span className="exercise-index">#{idx + 1}</span>
-                      <h4 className="exercise-name">{exercise.name}</h4>
-                    </div>
-
-                    <div className="exercise-specs">
-                      <div className="spec-item">
-                        <span className="spec-label">Sets</span>
-                        <span className="spec-val">{exercise.sets}</span>
-                      </div>
-                      <div className="spec-item">
-                        <span className="spec-label">Target Reps</span>
-                        <span className="spec-val">{exercise.targetReps}</span>
-                      </div>
-                      <div className="spec-item">
-                        <span className="spec-label">Rest</span>
-                        <span className="spec-val">{exercise.restSeconds} sec</span>
-                      </div>
-                    </div>
-
-                    {exercise.notes && (
-                      <div className="exercise-notes-box">
-                        <span className="notes-icon">💡</span>
-                        <span className="notes-text">{exercise.notes}</span>
-                      </div>
-                    )}
-                  </div>
+              {/* Day Selection Tabs */}
+              <div className="day-tabs">
+                {program.days.map((day, idx) => (
+                  <button
+                    key={idx}
+                    className={selectedDayIndex === idx ? 'day-tab active' : 'day-tab'}
+                    onClick={() => setSelectedDayIndex(idx)}
+                  >
+                    <span className="tab-day-num">Day {day.dayNumber || (idx + 1)}</span>
+                    <span className="tab-day-name">{day.name.split('—')[1] || day.name}</span>
+                  </button>
                 ))}
               </div>
+
+              {/* Selected Day Details */}
+              {currentDay && (
+                <div className="day-details-card">
+                  <div className="day-title-bar">
+                    <div>
+                      <h3>{currentDay.name}</h3>
+                      <p className="day-summary">{currentDay.exercises.length} exercises programmed</p>
+                    </div>
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => handleStartProgramWorkout(currentDay)}
+                      disabled={!currentDay.exercises || currentDay.exercises.length === 0}
+                    >
+                      Start Workout
+                    </button>
+                  </div>
+
+                  {!currentDay.exercises || currentDay.exercises.length === 0 ? (
+                    <div style={{ padding: '2.5rem 1rem', textAlign: 'center', color: 'var(--text-secondary, #94a3b8)' }}>
+                      <p>No exercises added to this workout yet.</p>
+                      <p style={{ fontSize: '0.85rem', marginTop: '0.25rem', color: 'var(--text-muted, #64748b)' }}>
+                        Go to <Link to="/routines" style={{ color: 'var(--accent-blue, #3b82f6)', textDecoration: 'underline' }}>Routines</Link> to customize this split.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="exercise-cards-grid">
+                      {currentDay.exercises.map((exercise, idx) => (
+                        <div key={idx} className="exercise-card">
+                          <div className="exercise-card-header">
+                            <span className="exercise-index">{idx + 1}</span>
+                            <h4 className="exercise-name">{exercise.name || exercise.exerciseName}</h4>
+                          </div>
+
+                          <div className="exercise-specs">
+                            <div className="spec-item">
+                              <span className="spec-label">Sets</span>
+                              <span className="spec-val">{exercise.sets}</span>
+                            </div>
+                            <div className="spec-item">
+                              <span className="spec-label">Target Reps</span>
+                              <span className="spec-val">{exercise.targetReps}</span>
+                            </div>
+                            <div className="spec-item">
+                              <span className="spec-label">Rest</span>
+                              <span className="spec-val">{exercise.restSeconds}s</span>
+                            </div>
+                          </div>
+
+                          {exercise.notes && (
+                            <div className="exercise-notes-box">
+                              <span className="notes-text">{exercise.notes}</span>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* TAB 2: PERSONAL WORKOUT (MANUAL BUILDER & START) */}
+      {activeTab === 'personal' && (
+        <div className="personal-workout-section">
+          <div className="personal-builder-card">
+            <div className="personal-builder-header">
+              <div>
+                <h2>Personal Workout Builder</h2>
+                <p className="personal-subtext">Assemble an ad-hoc workout session and log your sets directly without altering your active split.</p>
+              </div>
+
+              <button
+                className="btn btn-primary"
+                onClick={handleStartPersonalWorkout}
+                disabled={personalWorkout.exercises.length === 0}
+              >
+                Start This Workout
+              </button>
+            </div>
+
+            <div className="form-group workout-title-input-group">
+              <label>Workout Name</label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. Upper Body Strength, Arm Pump"
+                value={personalWorkout.name}
+                onChange={(e) => setPersonalWorkout({ ...personalWorkout, name: e.target.value })}
+              />
+            </div>
+
+            <div className="personal-exercises-list">
+              <div className="personal-list-header">
+                <h3>Exercises ({personalWorkout.exercises.length})</h3>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setIsPickerOpen(true);
+                    setPickerSearch('');
+                    setPickerCategory('All');
+                  }}
+                >
+                  + Add Exercise
+                </button>
+              </div>
+
+              {personalWorkout.exercises.length === 0 ? (
+                <div className="personal-empty-notice" style={{ padding: '2rem 1rem', textAlign: 'center', color: 'var(--text-secondary, #94a3b8)' }}>
+                  <p>No exercises added yet.</p>
+                  <p style={{ fontSize: '0.875rem', marginTop: '0.25rem' }}>Click <strong>+ Add Exercise</strong> to choose exercises from the catalog.</p>
+                </div>
+              ) : (
+                personalWorkout.exercises.map((ex, eIdx) => (
+                  <div key={eIdx} className="personal-exercise-item">
+                    <div className="personal-reorder-group">
+                      <button
+                        type="button"
+                        disabled={eIdx === 0}
+                        onClick={() => handleMovePersonalExercise(eIdx, -1)}
+                        title="Move Up"
+                      >
+                        ▲
+                      </button>
+                      <button
+                        type="button"
+                        disabled={eIdx === personalWorkout.exercises.length - 1}
+                        onClick={() => handleMovePersonalExercise(eIdx, 1)}
+                        title="Move Down"
+                      >
+                        ▼
+                      </button>
+                    </div>
+
+                    <div className="personal-ex-info">
+                      <span className="personal-ex-num">{eIdx + 1}.</span>
+                      <span className="personal-ex-name">{ex.exerciseName}</span>
+                    </div>
+
+                    <div className="personal-specs-inputs">
+                      <div className="compact-input-group">
+                        <label>Sets</label>
+                        <input
+                          type="number"
+                          min="1"
+                          max="12"
+                          value={ex.targetSets}
+                          onChange={(e) => handleUpdatePersonalExerciseField(eIdx, 'targetSets', Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="compact-input-group">
+                        <label>Reps</label>
+                        <input
+                          type="text"
+                          placeholder="8-12"
+                          value={ex.targetReps}
+                          onChange={(e) => handleUpdatePersonalExerciseField(eIdx, 'targetReps', e.target.value)}
+                        />
+                      </div>
+                      <div className="compact-input-group">
+                        <label>Rest (s)</label>
+                        <input
+                          type="number"
+                          min="15"
+                          step="15"
+                          value={ex.restSeconds}
+                          onChange={(e) => handleUpdatePersonalExerciseField(eIdx, 'restSeconds', Number(e.target.value))}
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      className="btn-remove-icon"
+                      onClick={() => handleRemovePersonalExercise(eIdx)}
+                      title="Remove exercise"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="personal-footer-actions">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setIsPickerOpen(true);
+                  setPickerSearch('');
+                  setPickerCategory('All');
+                }}
+              >
+                + Add Another Exercise
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleStartPersonalWorkout}
+                disabled={personalWorkout.exercises.length === 0}
+              >
+                Start This Workout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Exercise Picker Modal for Personal Workout */}
+      {isPickerOpen && (
+        <div className="picker-modal-overlay" onClick={() => setIsPickerOpen(false)}>
+          <div className="picker-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="picker-header">
+              <h3>Select Exercise</h3>
+              <button className="close-btn" onClick={() => setIsPickerOpen(false)}>✕</button>
+            </div>
+
+            <div className="picker-search-bar">
+              <input
+                type="text"
+                placeholder="Search exercise..."
+                value={pickerSearch}
+                onChange={(e) => setPickerSearch(e.target.value)}
+                autoFocus
+              />
+            </div>
+
+            <div className="picker-categories">
+              {categories.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`picker-cat-chip ${pickerCategory === c ? 'active' : ''}`}
+                  onClick={() => setPickerCategory(c)}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            <div className="picker-results-list">
+              {filteredPickerExercises.map((ex) => (
+                <div
+                  key={ex._id || ex.name}
+                  className="picker-item"
+                  onClick={() => handleAddExerciseToPersonal(ex.name)}
+                >
+                  <div className="picker-item-left">
+                    <span className="picker-item-name">{ex.name}</span>
+                    <span className="picker-item-category">{ex.category} • {ex.equipment || 'Bodyweight'}</span>
+                  </div>
+                  <button type="button" className="btn btn-secondary btn-xs">+ Add</button>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -601,4 +922,3 @@ const Workout = () => {
 };
 
 export default Workout;
-

@@ -125,7 +125,12 @@ exports.askAboutMyData = async (req, res, next) => {
     const snapshot = await getUserDataSnapshot(userId);
 
     const user = await User.findById(userId);
-    let answer = `Based on your stored data: You have completed ${snapshot.totalWorkouts} workout sessions.`;
+    const totalWorkouts = snapshot ? (snapshot.totalWorkoutsAllTime || 0) : 0;
+    
+    let answer = totalWorkouts === 0
+      ? "You haven't logged any workouts yet. Once you complete and log a session, I will track your progressive overload, total volume, and personal records here."
+      : `Based on your stored data: You have completed ${totalWorkouts} workout session${totalWorkouts === 1 ? '' : 's'}${snapshot.workoutsLast7Days ? ` (${snapshot.workoutsLast7Days} in the last 7 days)` : ''}.`;
+    
     let sources = [];
 
     try {
@@ -157,7 +162,8 @@ exports.askAboutMyData = async (req, res, next) => {
 
 // GET /api/ai/status — Health/status of AI service and RAG vector store
 exports.getStatus = async (req, res) => {
-  const isConfigured = !!process.env.OPENAI_API_KEY;
+  const llmProvider = require('../services/providers/llmProvider');
+  const isConfigured = llmProvider.isConfigured();
   let chunkCount = 0;
 
   try {
@@ -168,11 +174,16 @@ exports.getStatus = async (req, res) => {
 
   res.json({
     status: 'online',
+    success: true,
     service: 'Arc AI Coach',
-    model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+    provider: process.env.LLM_PROVIDER || 'gemini',
+    model: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
     ragEnabled: true,
     knowledgeChunks: chunkCount,
-    isConfigured
+    knowledgeChunksIndexed: chunkCount,
+    isConfigured,
+    geminiConfigured: isConfigured
   });
 };
+
 

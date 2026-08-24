@@ -21,6 +21,7 @@ export const setAuthToken = (token) => {
 
 /**
  * Base fetch wrapper with error handling & auth header.
+ * Safely parses responses to avoid `<` unexpected token HTML parse errors.
  */
 async function fetchApi(endpoint, options = {}) {
   try {
@@ -39,10 +40,34 @@ async function fetchApi(endpoint, options = {}) {
       ...options,
     });
 
-    const data = await response.json();
+    const contentType = response.headers.get('content-type');
+    let data;
+
+    if (contentType && contentType.includes('application/json')) {
+      data = await response.json();
+    } else {
+      const text = await response.text();
+      let parsed = null;
+      try {
+        parsed = JSON.parse(text);
+      } catch (e) {
+        // Non-JSON response
+        const error = new Error(
+          response.status === 404 
+            ? 'Requested API endpoint not found.' 
+            : response.status >= 500 
+            ? 'Backend server encountered an error.' 
+            : `Server response error (${response.status})`
+        );
+        error.status = response.status;
+        throw error;
+      }
+      data = parsed;
+    }
 
     if (!response.ok) {
-      const error = new Error(data.message || data.error || `API error: ${response.status}`);
+      const errorMsg = data?.message || data?.error || `API error: ${response.status}`;
+      const error = new Error(errorMsg);
       error.status = response.status;
       error.data = data;
       throw error;
@@ -54,7 +79,7 @@ async function fetchApi(endpoint, options = {}) {
       throw error;
     }
     console.error('API request failed:', error);
-    throw new Error(error.message || 'Unable to connect to the server. Please try again.');
+    throw new Error(error.message || 'Unable to connect to the Arc server. Please make sure the backend is running.');
   }
 }
 
@@ -103,7 +128,7 @@ export const deleteUser = (id) =>
 export const getExercises = (params = {}) => {
   const query = new URLSearchParams();
   if (params.search) query.set('search', params.search);
-  if (params.category) query.set('category', params.category);
+  if (params.category && params.category !== 'All') query.set('category', params.category);
   if (params.equipment) query.set('equipment', params.equipment);
   if (params.movementPattern) query.set('movementPattern', params.movementPattern);
   if (params.difficulty) query.set('difficulty', params.difficulty);
@@ -113,8 +138,8 @@ export const getExercises = (params = {}) => {
 
 export const getExerciseById = (id) => fetchApi(`/exercises/${id}`);
 
-export const getExerciseHistory = (id, userId) =>
-  fetchApi(`/exercises/${id}/history${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`);
+export const getExerciseHistory = (id, userId = null) =>
+  fetchApi(`/exercises/${encodeURIComponent(id)}/history${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`);
 
 // ── Saved Routines & Training Splits ────────────────────
 
@@ -220,16 +245,49 @@ export const logWeightEntry = (userId, weight, date = null, notes = '') =>
 export const getWeightHistory = (userId) =>
   fetchApi(`/progress/weight/${encodeURIComponent(userId)}`);
 
-// ── Nutrition Guidelines & College Mess Assistant ────────
+// ── Nutrition Guidelines & Meal Tracking ─────────────────
 
 export const getNutrition = (userId = null) =>
   fetchApi(`/nutrition${userId ? `?userId=${encodeURIComponent(userId)}` : ''}`);
 
-export const getMessMealRecommendation = (availableFoods, userId = null) =>
-  fetchApi('/nutrition/mess-assistant', {
+export const getMessMealRecommendation = (availableFoodsOrParams, userId = null) => {
+  let body;
+  if (availableFoodsOrParams && typeof availableFoodsOrParams === 'object' && !Array.isArray(availableFoodsOrParams)) {
+    body = availableFoodsOrParams;
+  } else {
+    body = { availableFoods: availableFoodsOrParams, userId };
+  }
+  return fetchApi('/nutrition/mess-assistant', {
     method: 'POST',
-    body: JSON.stringify({ availableFoods, userId })
+    body: JSON.stringify(body)
+  });
+};
+
+export const logMeal = (mealData) =>
+  fetchApi('/nutrition/meals', {
+    method: 'POST',
+    body: JSON.stringify(mealData)
   });
 
+export const getMeals = (userId = null, date = null) => {
+  const query = new URLSearchParams();
+  if (userId) query.set('userId', userId);
+  if (date) query.set('date', date);
+  const qStr = query.toString();
+  return fetchApi(`/nutrition/meals${qStr ? `?${qStr}` : ''}`);
+};
 
+export const deleteMeal = (mealId, userId = null) =>
+  fetchApi(`/nutrition/meals/${mealId}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ userId })
+  });
+
+export const getFoods = (params = {}) => {
+  const query = new URLSearchParams();
+  if (params.search) query.set('search', params.search);
+  if (params.category && params.category !== 'All') query.set('category', params.category);
+  const qStr = query.toString();
+  return fetchApi(`/nutrition/foods${qStr ? `?${qStr}` : ''}`);
+};
 

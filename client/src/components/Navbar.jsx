@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { getUserById } from '../services/api';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { getUserById, logoutUser, getAuthToken } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import './Navbar.css';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [userName, setUserName] = useState('');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem('arc_theme') || 'dark');
   const location = useLocation();
+  const navigate = useNavigate();
+  const toast = useToast();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -19,135 +23,148 @@ const Navbar = () => {
   };
 
   useEffect(() => {
-    // Close mobile menu on route change
     setIsOpen(false);
 
-    // Check if user is cached/stored
+    const token = getAuthToken();
     const userId = localStorage.getItem('arc_user_id');
-    if (userId) {
+
+    if (token && userId) {
+      setIsAuthenticated(true);
       getUserById(userId)
         .then(user => {
-          if (user && user.name) {
-            setUserName(user.name);
+          if (user && (user.name || user.username)) {
+            setUserName(user.name || user.username);
           }
         })
         .catch(() => {
           setUserName('');
         });
     } else {
+      setIsAuthenticated(false);
       setUserName('');
     }
   }, [location.pathname]);
 
-  const toggleMenu = () => setIsOpen(!isOpen);
+  const handleLogout = async () => {
+    setIsOpen(false);
+    await logoutUser();
+    localStorage.removeItem('arc_user_id');
+    setIsAuthenticated(false);
+    setUserName('');
+    toast.info('Logged out successfully.');
+    navigate('/', { replace: true });
+  };
 
+  const toggleMenu = () => setIsOpen(!isOpen);
 
   return (
     <header className="navbar-header">
       <div className="navbar-container">
-        <NavLink to="/dashboard" className="navbar-logo">
-          <div className="logo-icon-wrapper">
-            <span className="logo-bolt">⚡</span>
-          </div>
-          <div className="logo-text-group">
-            <span className="logo-title">ARC</span>
-            <span className="logo-tag">AI FITNESS</span>
-          </div>
+        <NavLink to={isAuthenticated ? '/dashboard' : '/'} className="navbar-logo">
+          <span className="logo-wordmark">ARC</span>
         </NavLink>
 
-        <button 
-          className={`menu-toggle ${isOpen ? 'active' : ''}`} 
-          onClick={toggleMenu}
-          aria-label="Toggle navigation menu"
-          aria-expanded={isOpen}
-        >
-          <span className="toggle-bar"></span>
-          <span className="toggle-bar"></span>
-          <span className="toggle-bar"></span>
-        </button>
+        {isAuthenticated ? (
+          <nav className={`nav-menu ${isOpen ? 'active' : ''}`}>
+            <NavLink 
+              to="/dashboard" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              Dashboard
+            </NavLink>
 
-        <nav className={`nav-menu ${isOpen ? 'active' : ''}`}>
-          <NavLink 
-            to="/dashboard" 
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon">📊</span>
-            <span>Dashboard</span>
-          </NavLink>
+            <NavLink 
+              to="/coach" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              Coach
+            </NavLink>
 
-          <NavLink 
-            to="/coach" 
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon">🤖</span>
-            <span>Coach</span>
-          </NavLink>
+            <NavLink 
+              to="/workout" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              Workout
+            </NavLink>
 
-          <NavLink 
-            to="/workout" 
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon">🏋️</span>
-            <span>Workout</span>
-          </NavLink>
+            <NavLink 
+              to="/routines" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              Routines
+            </NavLink>
 
-          <NavLink 
-            to="/routines" 
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon">📋</span>
-            <span>Routines</span>
-          </NavLink>
+            <NavLink 
+              to="/exercises" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              Exercises
+            </NavLink>
 
-          <NavLink 
-            to="/exercises" 
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon">📚</span>
-            <span>Exercises</span>
-          </NavLink>
+            <NavLink 
+              to="/progress" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              Progress
+            </NavLink>
 
-          <NavLink 
-            to="/progress" 
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon">📈</span>
-            <span>Progress</span>
-          </NavLink>
+            <NavLink 
+              to="/nutrition" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              Nutrition
+            </NavLink>
 
-          <NavLink 
-            to="/nutrition" 
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon">🥗</span>
-            <span>Nutrition</span>
-          </NavLink>
+            <NavLink 
+              to="/profile" 
+              className={({ isActive }) => `nav-link profile-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              {userName ? (
+                <span className="user-nav-chip">
+                  <span className="user-avatar-initial">{userName.charAt(0).toUpperCase()}</span>
+                  <span className="user-nav-name">{userName}</span>
+                </span>
+              ) : (
+                'Profile'
+              )}
+            </NavLink>
 
-          <NavLink 
-            to="/profile" 
-            className={({ isActive }) => `nav-link profile-link ${isActive ? 'active' : ''}`}
-          >
-            {userName ? (
-              <div className="user-nav-chip">
-                <span className="user-avatar-initial">{userName.charAt(0).toUpperCase()}</span>
-                <span className="user-nav-name">{userName}</span>
-              </div>
-            ) : (
-              <>
-                <span className="nav-icon">👤</span>
-                <span>Profile</span>
-              </>
-            )}
-          </NavLink>
+            <button
+              type="button"
+              className="nav-link logout-nav-btn"
+              onClick={handleLogout}
+            >
+              Log out
+            </button>
+          </nav>
+        ) : (
+          <nav className={`nav-menu ${isOpen ? 'active' : ''}`}>
+            <NavLink 
+              to="/auth" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              onClick={() => setIsOpen(false)}
+            >
+              Log In
+            </NavLink>
+            <NavLink 
+              to="/auth?mode=signup" 
+              className="btn btn-primary btn-sm"
+              onClick={() => setIsOpen(false)}
+            >
+              Get Started
+            </NavLink>
+          </nav>
+        )}
 
-          <NavLink 
-            to="/auth" 
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          >
-            <span className="nav-icon">🔐</span>
-            <span>Account</span>
-          </NavLink>
-
+        <div className="navbar-right-actions">
           <button
             type="button"
             className="theme-toggle-btn"
@@ -155,15 +172,25 @@ const Navbar = () => {
             title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
             aria-label="Toggle visual theme"
           >
-            {theme === 'dark' ? '☀️' : '🌙'}
+            {theme === 'dark' ? 'Light' : 'Dark'}
           </button>
-        </nav>
+
+          {isAuthenticated && (
+            <button 
+              className={`menu-toggle ${isOpen ? 'active' : ''}`} 
+              onClick={toggleMenu}
+              aria-label="Toggle navigation menu"
+              aria-expanded={isOpen}
+            >
+              <span className="toggle-bar"></span>
+              <span className="toggle-bar"></span>
+              <span className="toggle-bar"></span>
+            </button>
+          )}
+        </div>
       </div>
     </header>
   );
 };
 
 export default Navbar;
-
-
-

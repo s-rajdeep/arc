@@ -61,7 +61,14 @@ async function runDay4Tests() {
       headers: { 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : null
     });
-    const data = await res.json();
+    const text = await res.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch(e) {
+      console.error(`Failed to parse JSON from ${endpoint} (Status ${res.status}):`, text);
+      throw e;
+    }
     return { status: res.status, data };
   }
 
@@ -113,13 +120,13 @@ async function runDay4Tests() {
     // ----------------------------------------------------
     console.log('\n--- Test Group 3: Embeddings & Vector Similarity ---');
     const vecA = await embeddingService.generateEmbedding('Progressive overload in strength training');
-    assert(Array.isArray(vecA) && vecA.length === 1536, 'generateEmbedding returns 1536-dimensional float vector');
+    assert(Array.isArray(vecA) && vecA.length === 768, 'generateEmbedding returns 768-dimensional float vector');
 
     const vecB = await embeddingService.generateEmbedding('Progressive overload in strength training');
     const selfSim = embeddingService.cosineSimilarity(vecA, vecB);
     assert(Math.abs(selfSim - 1.0) < 0.0001, 'cosineSimilarity of identical vector equals 1.0000');
 
-    const zeroVec = new Array(1536).fill(0);
+    const zeroVec = new Array(768).fill(0);
     const zeroSim = embeddingService.cosineSimilarity(vecA, zeroVec);
     assert(zeroSim === 0, 'cosineSimilarity of zero vector equals 0.0000');
 
@@ -131,7 +138,7 @@ async function runDay4Tests() {
     assert(totalChunksInDB >= 30, `MongoDB contains >= 30 indexed knowledge chunks (found ${totalChunksInDB})`);
 
     const chunkDoc = await KnowledgeChunk.findOne({});
-    assert(chunkDoc && Array.isArray(chunkDoc.embedding) && chunkDoc.embedding.length === 1536, 'Stored MongoDB chunks have 1536-dimension embeddings');
+    assert(chunkDoc && Array.isArray(chunkDoc.embedding) && chunkDoc.embedding.length === 768, 'Stored MongoDB chunks have 768-dimension embeddings');
     assert(!!chunkDoc.metadata.category && !!chunkDoc.metadata.topic, 'Stored MongoDB chunks have indexed metadata');
 
     // ----------------------------------------------------
@@ -273,12 +280,12 @@ async function runDay4Tests() {
     assert(notFoundRes.status === 404, 'POST /api/ai/chat returns 404 for non-existent user');
 
     // Live or offline chat execution
-    if (!process.env.OPENAI_API_KEY) {
+    if (!process.env.GEMINI_API_KEY) {
       const liveRes = await apiCall('/ai/chat', 'POST', {
         userId: testUser._id.toString(),
         message: 'What is progressive overload and how should I apply it?'
       });
-      assert(liveRes.status === 500 && liveRes.data.error.includes('OPENAI_API_KEY'), 'POST /api/ai/chat returns clean 500 error when OPENAI_API_KEY is unset without leaking sensitive traces');
+      assert(liveRes.status === 500 && liveRes.data.error.includes('GEMINI_API_KEY'), 'POST /api/ai/chat returns clean 500 error when GEMINI_API_KEY is unset without leaking sensitive traces');
     } else {
       const liveRes = await apiCall('/ai/chat', 'POST', {
         userId: testUser._id.toString(),

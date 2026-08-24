@@ -3,7 +3,7 @@
 > **Arc** is an authenticated, evidence-grounded, safety-aware AI fitness and nutrition coaching platform. Combining Retrieval-Augmented Generation (RAG) over sports science, a curated exercise database, saved training splits, a deterministic PR engine, live workout logging, and adaptive progressive overload algorithms, Arc provides individualized coaching tailored to your specific goals, available equipment, and actual logged performance history.
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](file:///Users/rajdeep/Documents/Project%20S/arc)
-[![Stack](https://img.shields.io/badge/stack-React_19_•_Express_•_MongoDB_•_OpenAI-00f0ff)](file:///Users/rajdeep/Documents/Project%20S/arc)
+[![Stack](https://img.shields.io/badge/stack-React_19_•_Express_•_MongoDB_•_Gemini-00f0ff)](file:///Users/rajdeep/Documents/Project%20S/arc)
 [![RAG](https://img.shields.io/badge/RAG-Vector_Search_•_38_Chunks-blue)](file:///Users/rajdeep/Documents/Project%20S/arc)
 [![Tests](https://img.shields.io/badge/tests-115%2F115_Passing-success)](file:///Users/rajdeep/Documents/Project%20S/arc)
 
@@ -126,7 +126,7 @@
 
 * **Frontend**: React 19, Vite 8, React Router v7, Vanilla CSS Tokens (Dark Mode, Glassmorphism).
 * **Backend**: Node.js, Express 5, Mongoose 9, JWT, Bcryptjs, CORS, Dotenv.
-* **AI & Embeddings**: OpenAI `gpt-4o-mini` (Chat & JSON Mode), `text-embedding-3-small` (1536-dimensional embeddings).
+* **AI & Embeddings**: Google Gemini `gemini-2.0-flash` (Chat & JSON Mode), `text-embedding-004` (768-dimensional embeddings).
 * **Database & Vector Store**: MongoDB / MongoDB Atlas Vector Search.
 
 ---
@@ -175,7 +175,7 @@
 cd server
 npm install
 cp .env.example .env
-# Set your OPENAI_API_KEY and MONGODB_URI
+# Set your GEMINI_API_KEY and MONGODB_URI
 
 # 2. Ingest Evidence Base & Seed Demo Data
 npm run ingest

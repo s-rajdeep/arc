@@ -80,6 +80,16 @@ const workoutProgramSchema = new mongoose.Schema({
     type: [String],
     default: []
   },
+  source: {
+    type: String,
+    enum: ['AI', 'Manual', 'Template'],
+    default: 'AI'
+  },
+  routineId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Routine',
+    default: null
+  },
   days: {
     type: [workoutDaySchema],
     validate: [v => Array.isArray(v) && v.length > 0, 'Program must have at least 1 workout day']

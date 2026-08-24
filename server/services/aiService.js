@@ -1,28 +1,12 @@
-const OpenAI = require('openai');
+const llmProvider = require('./providers/llmProvider');
 const retrievalService = require('./retrievalService');
 const workoutHistoryService = require('./workoutHistoryService');
 const { assembleAIContext } = require('./aiContextEngine');
 const { getUserDataSnapshot } = require('./dataQueryService');
 
 /**
- * Arc AI Coaching Service (Enhanced with Health Safety, PRs, and Adaptive Review)
+ * Arc AI Coaching Service (Powered by Google Gemini & Context Engine)
  */
-
-// Initialize OpenAI client lazily
-let openaiClient = null;
-
-function getOpenAIClient() {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
-    throw new Error('OPENAI_API_KEY is not configured in server environment variables.');
-  }
-
-  if (!openaiClient || openaiClient.apiKey !== apiKey) {
-    openaiClient = new OpenAI({ apiKey });
-  }
-
-  return openaiClient;
-}
 
 /**
  * Formats conversation history window
@@ -59,38 +43,24 @@ async function generateCoachResponse({ user, userId, message, history = [], isDa
     isDataQuery
   });
 
-  const client = getOpenAIClient();
   const recentHistory = formatConversationHistory(history);
 
-  const messages = [
-    { role: 'system', content: systemPrompt },
-    ...recentHistory,
-    { role: 'user', content: cleanMessage }
-  ];
-
-  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-
   try {
-    const completion = await client.chat.completions.create({
-      model,
-      messages,
+    const reply = await llmProvider.generateChatCompletion({
+      systemPrompt,
+      message: cleanMessage,
+      history: recentHistory,
       temperature: 0.7,
-      max_tokens: 900,
+      maxTokens: 900
     });
 
-    const reply = completion.choices?.[0]?.message?.content;
-
-    if (!reply) {
-      throw new Error('No response returned from the AI model.');
-    }
-
     return {
-      message: reply.trim(),
+      message: reply,
       sources,
       retrievedCount: sources.length
     };
   } catch (error) {
-    console.error('OpenAI API Error:', error.message || error);
+    console.error('LLM Coach Generation Error:', error.message || error);
     throw new Error(error.message || 'Failed to generate response from AI coach.');
   }
 }
@@ -112,10 +82,9 @@ async function generateWeeklyReview(userId) {
     };
   }
 
-  const client = getOpenAIClient();
-  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const systemPrompt = `You are Arc, an elite evidence-based fitness and sports science AI. Generate concise, encouraging, data-grounded weekly coaching reviews. Never fabricate statistics.`;
 
-  const prompt = `You are Arc. Generate a concise, inspiring, evidence-based "Your Week in Arc" coaching review using the user's actual stored performance data:
+  const prompt = `Generate a concise, inspiring, evidence-based "Your Week in Arc" coaching review using the user's actual stored performance data:
 ${JSON.stringify(snapshot, null, 2)}
 
 FORMAT YOUR RESPONSE IN CLEAN MARKDOWN:
@@ -127,19 +96,20 @@ FORMAT YOUR RESPONSE IN CLEAN MARKDOWN:
 - **Progress Assessment**: (Evaluate upper/lower pressing or pulling progress)
 - **🎯 Focus for Next Week**: (2 concrete, actionable progression recommendations)
 
-Do NOT fabricate fake stats. Ground all numbers strictly in the provided data.`;
+Ground all numbers strictly in the provided data.`;
 
   try {
-    const completion = await client.chat.completions.create({
-      model,
-      messages: [{ role: 'user', content: prompt }],
+    const review = await llmProvider.generateChatCompletion({
+      systemPrompt,
+      message: prompt,
+      history: [],
       temperature: 0.6,
-      max_tokens: 700
+      maxTokens: 700
     });
 
     return {
       success: true,
-      review: completion.choices?.[0]?.message?.content || 'Weekly review generated.',
+      review: review || 'Weekly review generated.',
       snapshot
     };
   } catch (err) {
@@ -162,23 +132,36 @@ function formatUserProfileContext(user) {
   if (user.experience) parts.push(`- Experience Level: ${user.experience}`);
   if (user.daysPerWeek) parts.push(`- Training Frequency: ${user.daysPerWeek} days per week`);
   if (user.diet) parts.push(`- Dietary Preference: ${user.diet}`);
+  if (user.equipment && Array.isArray(user.equipment) && user.equipment.length > 0) {
+    parts.push(`- Available Equipment: ${user.equipment.join(', ')}`);
+  }
+  if (user.dietaryRestrictions) {
+    parts.push(`- Dietary Restrictions: ${user.dietaryRestrictions}`);
+  }
   return parts.join('\n');
 }
 
 /**
- * Constructs legacy system prompt
+ * Constructs system prompt
  */
 function buildSystemPrompt(user, retrievedChunks = [], workoutHistoryContext = '') {
   const userContext = formatUserProfileContext(user);
   const retrievedContext = retrievalService.formatRetrievedContext(retrievedChunks);
 
   return `You are Arc, an intelligent, empathetic, and evidence-based AI fitness and nutrition coach.
+Arc is an AI coach, NOT a medical doctor. Never diagnose illnesses or claim medical clearance.
 ### Current User Profile:
 ${user ? userContext : 'No user profile is currently set.'}
 ### Recent Workout History & Logged Performance:
 ${workoutHistoryContext || 'No recent workout history recorded.'}
 ### Retrieved Fitness & Nutrition Knowledge (Evidence Base):
-${retrievedContext}`;
+${retrievedContext}
+### Evidence-Based Grounding & Anti-Hallucination Rules:
+- Only cite retrieved evidence when discussing specific science findings.
+- Do not fabricate research papers or authors.
+### Progressive Overload & Coaching Directives:
+- Reference actual logged performance and recommend progressive overload when appropriate.
+- Never prescribe contraindicated exercises or compromise safety.`;
 }
 
 /**
@@ -218,5 +201,3 @@ module.exports = {
   generateCoachResponse,
   generateWeeklyReview
 };
-
-

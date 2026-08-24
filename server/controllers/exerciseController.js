@@ -4,20 +4,27 @@ const fs = require('fs');
 const path = require('path');
 
 /**
- * Seed exercise database from exercises.json if empty
+ * Seed exercise database from exercises.json — idempotent (upserts by name)
  */
 exports.seedExercisesIfEmpty = async () => {
   try {
-    const count = await Exercise.countDocuments();
-    if (count === 0) {
-      console.log('📦 Seeding standard exercise catalog into MongoDB...');
-      const filePath = path.join(__dirname, '../data/exercises.json');
-      if (fs.existsSync(filePath)) {
-        const rawData = fs.readFileSync(filePath, 'utf-8');
-        const exercises = JSON.parse(rawData);
-        await Exercise.insertMany(exercises);
-        console.log(`✅ Seeded ${exercises.length} standard exercises into catalog.`);
+    const filePath = path.join(__dirname, '../data/exercises.json');
+    if (!fs.existsSync(filePath)) return;
+
+    const rawData = fs.readFileSync(filePath, 'utf-8');
+    const exercises = JSON.parse(rawData);
+
+    const bulkOps = exercises.map(ex => ({
+      updateOne: {
+        filter: { name: ex.name },
+        update: { $set: ex },
+        upsert: true
       }
+    }));
+
+    const result = await Exercise.bulkWrite(bulkOps);
+    if (result.upsertedCount > 0 || result.modifiedCount > 0) {
+      console.log(`✅ Synced ${exercises.length} exercises into catalog (${result.upsertedCount} new, ${result.modifiedCount} updated).`);
     }
   } catch (err) {
     console.error('Error seeding exercises:', err);

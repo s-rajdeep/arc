@@ -12,8 +12,10 @@ connectDB().then(async () => {
   try {
     const { seedExercisesIfEmpty } = require('./controllers/exerciseController');
     const { seedTemplatesIfEmpty } = require('./controllers/routineController');
+    const { seedFoodsIfEmpty } = require('./controllers/nutritionController');
     await seedExercisesIfEmpty();
     await seedTemplatesIfEmpty();
+    await seedFoodsIfEmpty();
   } catch (seedErr) {
     console.warn('Initial seeding note:', seedErr.message);
   }
@@ -38,6 +40,14 @@ app.use('/api/nutrition', require('./routes/nutrition'));
 app.use('/api/ai', require('./routes/ai'));
 
 
+// Explicit 404 handler for unmatched API routes (guarantees JSON, never HTML)
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    error: `API route not found: ${req.method} ${req.originalUrl}`
+  });
+});
+
 // Serve static frontend assets in production if built
 const clientDistPath = path.join(__dirname, '../client/dist');
 app.use(express.static(clientDistPath));
@@ -53,7 +63,7 @@ app.get('{*splat}', (req, res, next) => {
   });
 });
 
-// Error handling middleware
+// Error handling middleware (guarantees JSON error response)
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;

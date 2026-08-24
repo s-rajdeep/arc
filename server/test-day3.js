@@ -149,12 +149,12 @@ async function runTests() {
 
     // Test 9: Simulated LLM Execution / Error Handling
     console.log('\n--- Test Group 5: LLM Execution Flow ---');
-    if (!process.env.OPENAI_API_KEY) {
+    if (!process.env.GEMINI_API_KEY) {
       const unconfiguredRes = await apiCall('/ai/chat', 'POST', {
         userId: testUser._id.toString(),
         message: 'How should I structure my workouts?'
       });
-      assert(unconfiguredRes.status === 500 && unconfiguredRes.data.error.includes('OPENAI_API_KEY'), 'POST /api/ai/chat returns clean 500 error message when OPENAI_API_KEY is unset without leaking sensitive stack traces');
+      assert(unconfiguredRes.status === 500 && unconfiguredRes.data.error.includes('GEMINI_API_KEY'), 'POST /api/ai/chat returns clean 500 error message when GEMINI_API_KEY is unset without leaking sensitive stack traces');
     } else {
       const liveRes = await apiCall('/api/ai/chat', 'POST', {
         userId: testUser._id.toString(),

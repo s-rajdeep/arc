@@ -2,337 +2,2390 @@
   {
     "name": "Barbell Bench Press",
     "category": "Chest",
-    "primaryMuscles": ["Pectoralis Major"],
-    "secondaryMuscles": ["Anterior Deltoids", "Triceps Brachii"],
+    "primaryMuscles": [
+      "Pectoralis Major (Sternal)",
+      "Anterior Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii",
+      "Pectoralis Major (Clavicular)"
+    ],
     "equipment": "Barbell",
     "movementPattern": "Horizontal Push",
     "difficulty": "Intermediate",
-    "instructions": "Lie flat on a bench, grip bar slightly wider than shoulder-width, lower bar to mid-chest with control, press upward driving feet into floor.",
-    "techniqueCues": ["Retract and depress scapulae", "Keep wrists straight over elbows", "Maintain slight arch without lifting hips"],
-    "safetyNotes": "Do not flare elbows to 90 degrees; maintain a 45-60 degree tuck to protect rotator cuff.",
-    "contraindications": ["Acute Shoulder Impingement", "Rotator Cuff Tear", "Pectoral Strain"],
-    "alternatives": ["Dumbbell Bench Press", "Push-Up", "Chest Press Machine"]
+    "instructions": "Lie flat on bench with feet planted, grip slightly wider than shoulder width, unrack bar over chest, lower to mid-chest with control, press up to lockout.",
+    "techniqueCues": [
+      "Retract and depress scapulae",
+      "Maintain slight arch",
+      "Drive through feet"
+    ],
+    "safetyNotes": "Always use a spotter or safety pins for heavy sets. Do not bounce off chest.",
+    "contraindications": [
+      "Acute Shoulder Impingement",
+      "Sternoclavicular Instability"
+    ],
+    "alternatives": [
+      "Dumbbell Bench Press",
+      "Machine Chest Press",
+      "Push Ups"
+    ]
+  },
+  {
+    "name": "Incline Barbell Bench Press",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major (Clavicular)",
+      "Anterior Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii",
+      "Serratus Anterior"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Horizontal Push",
+    "difficulty": "Intermediate",
+    "instructions": "Set bench to 30-45 degrees. Unrack bar, lower to upper chest, press to lockout.",
+    "techniqueCues": [
+      "Keep elbows at 45-60 degree angle",
+      "Touch upper chest below clavicle",
+      "Full lockout at top"
+    ],
+    "safetyNotes": "Use safety pins. Higher incline increases shoulder stress.",
+    "contraindications": [
+      "Shoulder Impingement"
+    ],
+    "alternatives": [
+      "Incline Dumbbell Press",
+      "Low-to-High Cable Fly"
+    ]
+  },
+  {
+    "name": "Decline Barbell Bench Press",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major (Sternal)",
+      "Pectoralis Major (Costal)"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii",
+      "Anterior Deltoids"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Horizontal Push",
+    "difficulty": "Intermediate",
+    "instructions": "Set bench to 15-30 degree decline, hook feet under pad, lower bar to lower chest, press up.",
+    "techniqueCues": [
+      "Grip slightly wider than shoulders",
+      "Lower to lower sternum",
+      "Keep core braced"
+    ],
+    "safetyNotes": "Always use a spotter on decline. Blood pressure increases with head-down position.",
+    "contraindications": [
+      "Hypertension",
+      "Glaucoma"
+    ],
+    "alternatives": [
+      "Decline Dumbbell Press",
+      "Dips"
+    ]
+  },
+  {
+    "name": "Dumbbell Bench Press",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major (Sternal)",
+      "Anterior Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Horizontal Push",
+    "difficulty": "Beginner",
+    "instructions": "Lie flat holding dumbbells at chest level, press up bringing dumbbells together at top, lower with control.",
+    "techniqueCues": [
+      "Full range of motion",
+      "Squeeze chest at top",
+      "Control the descent"
+    ],
+    "safetyNotes": "Use knee-kick technique to get into position with heavy dumbbells.",
+    "contraindications": [],
+    "alternatives": [
+      "Barbell Bench Press",
+      "Machine Chest Press"
+    ]
   },
   {
     "name": "Incline Dumbbell Press",
     "category": "Chest",
-    "primaryMuscles": ["Pectoralis Major (Clavicular Head)"],
-    "secondaryMuscles": ["Anterior Deltoids", "Triceps Brachii"],
+    "primaryMuscles": [
+      "Pectoralis Major (Clavicular)",
+      "Anterior Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii"
+    ],
     "equipment": "Dumbbell",
     "movementPattern": "Horizontal Push",
     "difficulty": "Beginner",
-    "instructions": "Set bench to 30 degrees, press dumbbells upward along a slight inward arc, lower until elbows reach torso level with a deep stretch.",
-    "techniqueCues": ["Bench angle at 30 degrees", "Squeeze chest at peak contraction", "Control the 3-second descent"],
-    "safetyNotes": "Avoid bench angles above 45 degrees to avoid excessive anterior deltoid dominance.",
-    "contraindications": ["Shoulder Impingement"],
-    "alternatives": ["Incline Barbell Press", "Incline Cable Fly", "Incline Machine Press"]
+    "instructions": "Set bench to 30 degrees. Press dumbbells from shoulder level to lockout, squeezing upper chest.",
+    "techniqueCues": [
+      "30-degree incline for optimal clavicular head activation",
+      "Bring dumbbells together at top",
+      "Control 2-second eccentric"
+    ],
+    "safetyNotes": "Start light to learn the stability component.",
+    "contraindications": [],
+    "alternatives": [
+      "Incline Barbell Bench Press",
+      "Machine Incline Press"
+    ]
+  },
+  {
+    "name": "Decline Dumbbell Press",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major (Sternal)"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii",
+      "Anterior Deltoids"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Horizontal Push",
+    "difficulty": "Intermediate",
+    "instructions": "Set bench to slight decline, press dumbbells from chest to lockout.",
+    "techniqueCues": [
+      "Lower to outer chest",
+      "Full stretch at bottom",
+      "Squeeze pecs at top"
+    ],
+    "safetyNotes": "Hook feet securely under pad.",
+    "contraindications": [],
+    "alternatives": [
+      "Decline Barbell Bench Press",
+      "Dips"
+    ]
+  },
+  {
+    "name": "Machine Chest Press",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major",
+      "Anterior Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Horizontal Push",
+    "difficulty": "Beginner",
+    "instructions": "Adjust seat height so handles are at mid-chest. Press forward to lockout, return with control.",
+    "techniqueCues": [
+      "Keep back pressed against pad",
+      "Full extension without hyperextending elbows",
+      "Controlled negative"
+    ],
+    "safetyNotes": "Great for beginners and drop sets. Low injury risk.",
+    "contraindications": [],
+    "alternatives": [
+      "Barbell Bench Press",
+      "Dumbbell Bench Press"
+    ]
+  },
+  {
+    "name": "Pec Deck",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major"
+    ],
+    "secondaryMuscles": [
+      "Anterior Deltoids"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit with back against pad, forearms on pads. Squeeze arms together in front of chest, return slowly.",
+    "techniqueCues": [
+      "Keep elbows at 90 degrees",
+      "Squeeze hard at full contraction",
+      "Slow eccentric"
+    ],
+    "safetyNotes": "Do not go past comfortable stretch behind body.",
+    "contraindications": [
+      "Anterior Shoulder Instability"
+    ],
+    "alternatives": [
+      "Cable Chest Fly",
+      "Dumbbell Fly"
+    ]
   },
   {
     "name": "Cable Chest Fly",
     "category": "Chest",
-    "primaryMuscles": ["Pectoralis Major"],
-    "secondaryMuscles": ["Anterior Deltoids"],
+    "primaryMuscles": [
+      "Pectoralis Major"
+    ],
+    "secondaryMuscles": [
+      "Anterior Deltoids",
+      "Biceps Brachii"
+    ],
     "equipment": "Cable",
     "movementPattern": "Isolation",
     "difficulty": "Beginner",
-    "instructions": "Set pulleys at chest height, bring handles together in a hugging motion with slight elbow bend, feel deep stretch at extension.",
-    "techniqueCues": ["Maintain slight elbow bend throughout", "Initiate movement from chest, not arms", "Control the eccentric return"],
-    "safetyNotes": "Do not hyperextend shoulders backward beyond the coronal plane.",
-    "contraindications": ["Anterior Shoulder Instability"],
-    "alternatives": ["Pec Deck Machine", "Dumbbell Fly"]
-  },
-  {
-    "name": "Barbell Back Squat",
-    "category": "Legs",
-    "primaryMuscles": ["Quadriceps", "Gluteus Maximus"],
-    "secondaryMuscles": ["Hamstrings", "Adductors", "Erector Spinae"],
-    "equipment": "Barbell",
-    "movementPattern": "Squat",
-    "difficulty": "Intermediate",
-    "instructions": "Rest bar on upper traps, brace core with Valsalva maneuver, sit down and back until hip crease is parallel with knee, drive up through midfoot.",
-    "techniqueCues": ["Knees track over toes", "Maintain neutral lumbar spine", "Drive chest and hips up at same rate"],
-    "safetyNotes": "Avoid excessive forward trunk lean if suffering from lumbar disc pathology.",
-    "contraindications": ["Lumbar Disc Herniation", "Severe Patellar Tendinopathy", "Meniscus Tear"],
-    "alternatives": ["Leg Press", "Goblet Squat", "Bulgarian Split Squat"]
-  },
-  {
-    "name": "Romanian Deadlift (RDL)",
-    "category": "Legs",
-    "primaryMuscles": ["Hamstrings", "Gluteus Maximus"],
-    "secondaryMuscles": ["Erector Spinae", "Lats", "Forearms"],
-    "equipment": "Barbell",
-    "movementPattern": "Hip Hinge",
-    "difficulty": "Intermediate",
-    "instructions": "Stand tall holding bar at thighs, push hips backward with slight soft knee bend, lower bar along shins until deep hamstring stretch, thrust hips forward.",
-    "techniqueCues": ["Hinge at hips, don't squat", "Keep bar glued to thighs/shins", "Neutral neck and flat back"],
-    "safetyNotes": "Do not round the lower back; reverse direction when pelvic posterior tilt begins.",
-    "contraindications": ["Acute Lumbar Strain", "Severe Hamstring Avulsion"],
-    "alternatives": ["Dumbbell RDL", "Lying Leg Curl", "Single-Leg RDL"]
-  },
-  {
-    "name": "Conventional Barbell Deadlift",
-    "category": "Back",
-    "primaryMuscles": ["Erector Spinae", "Gluteus Maximus", "Hamstrings"],
-    "secondaryMuscles": ["Quadriceps", "Lats", "Trapezius", "Forearms"],
-    "equipment": "Barbell",
-    "movementPattern": "Hip Hinge",
-    "difficulty": "Advanced",
-    "instructions": "Bar over midfoot, grip outside shins, pull slack out of bar with lats engaged, drive floor away while extending hips and knees synchronously.",
-    "techniqueCues": ["Pull slack out of the bar", "Push the floor away", "Lock out with glutes, not lumbar hyperextension"],
-    "safetyNotes": "High spinal shear forces. Avoid during active lower back inflammation.",
-    "contraindications": ["Lumbar Disc Herniation", "Spondylolisthesis", "Severe Inguinal Hernia"],
-    "alternatives": ["Trap Bar Deadlift", "Chest-Supported Row", "Rack Pulls"]
-  },
-  {
-    "name": "Chest-Supported Dumbbell Row",
-    "category": "Back",
-    "primaryMuscles": ["Latissimus Dorsi", "Rhomboids", "Middle Trapezius"],
-    "secondaryMuscles": ["Biceps Brachii", "Rear Deltoids"],
-    "equipment": "Dumbbell",
-    "movementPattern": "Horizontal Pull",
-    "difficulty": "Beginner",
-    "instructions": "Lie chest-down on a 30-45 degree incline bench, pull dumbbells toward hip crease, squeeze shoulder blades together at top.",
-    "techniqueCues": ["Full stretch at the bottom", "Pull with elbows towards waist", "No momentum or body swinging"],
-    "safetyNotes": "Zero spinal loading, excellent for individuals with lower back limitations.",
+    "instructions": "Stand between cable stations with pulleys at chest height, step forward, bring handles together in front of chest in an arcing motion.",
+    "techniqueCues": [
+      "Maintain slight elbow bend throughout",
+      "Squeeze chest at midline",
+      "Control the stretch"
+    ],
+    "safetyNotes": "Do not overextend behind the body plane.",
     "contraindications": [],
-    "alternatives": ["Seated Cable Row", "T-Bar Row", "Single-Arm Dumbbell Row"]
+    "alternatives": [
+      "Dumbbell Fly",
+      "Pec Deck"
+    ]
+  },
+  {
+    "name": "Dumbbell Fly",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major"
+    ],
+    "secondaryMuscles": [
+      "Anterior Deltoids"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Lie flat on bench, hold dumbbells above chest with slight elbow bend. Lower in wide arc to chest height, squeeze back up.",
+    "techniqueCues": [
+      "Maintain consistent elbow bend",
+      "Feel deep stretch at bottom",
+      "Don't go too heavy"
+    ],
+    "safetyNotes": "Excessive weight on flyes can strain the shoulder joint.",
+    "contraindications": [
+      "Anterior Shoulder Instability"
+    ],
+    "alternatives": [
+      "Cable Chest Fly",
+      "Pec Deck"
+    ]
+  },
+  {
+    "name": "Push Ups",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major",
+      "Anterior Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii",
+      "Core"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Horizontal Push",
+    "difficulty": "Beginner",
+    "instructions": "Hands slightly wider than shoulders, body straight from head to heels, lower chest to ground, push back up.",
+    "techniqueCues": [
+      "Keep core tight",
+      "Elbows at 45 degrees",
+      "Full range of motion"
+    ],
+    "safetyNotes": "Modify on knees if needed. Avoid sagging hips.",
+    "contraindications": [],
+    "alternatives": [
+      "Barbell Bench Press",
+      "Machine Chest Press"
+    ]
+  },
+  {
+    "name": "Dips",
+    "category": "Chest",
+    "primaryMuscles": [
+      "Pectoralis Major (Sternal)",
+      "Triceps Brachii"
+    ],
+    "secondaryMuscles": [
+      "Anterior Deltoids"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Horizontal Push",
+    "difficulty": "Intermediate",
+    "instructions": "Support body on parallel bars, lean forward slightly, lower until upper arms are parallel to ground, press up.",
+    "techniqueCues": [
+      "Lean forward for chest emphasis, stay upright for triceps",
+      "Don't go too deep if shoulders hurt",
+      "Full lockout at top"
+    ],
+    "safetyNotes": "Can aggravate shoulder impingement if going too deep.",
+    "contraindications": [
+      "Shoulder Impingement",
+      "Sternoclavicular Instability"
+    ],
+    "alternatives": [
+      "Decline Bench Press",
+      "Machine Dip"
+    ]
+  },
+  {
+    "name": "Pull Ups",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Teres Major"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Rhomboids",
+      "Lower Trapezius"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Vertical Pull",
+    "difficulty": "Intermediate",
+    "instructions": "Hang from bar with overhand grip wider than shoulders, pull chin above bar, lower with control.",
+    "techniqueCues": [
+      "Initiate with scapular depression",
+      "Drive elbows toward hips",
+      "Full dead hang at bottom"
+    ],
+    "safetyNotes": "Use assisted machine if unable to complete reps. Avoid kipping.",
+    "contraindications": [
+      "Shoulder Impingement"
+    ],
+    "alternatives": [
+      "Lat Pulldown",
+      "Assisted Pull-Up Machine"
+    ]
+  },
+  {
+    "name": "Chin Ups",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Biceps Brachii"
+    ],
+    "secondaryMuscles": [
+      "Teres Major",
+      "Brachialis"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Vertical Pull",
+    "difficulty": "Intermediate",
+    "instructions": "Hang from bar with underhand (supinated) grip, pull chin above bar, lower with control.",
+    "techniqueCues": [
+      "Supinated grip increases bicep involvement",
+      "Full range of motion",
+      "Don't swing"
+    ],
+    "safetyNotes": "May stress wrists — use neutral grip alternative if painful.",
+    "contraindications": [],
+    "alternatives": [
+      "Lat Pulldown",
+      "Pull Ups"
+    ]
   },
   {
     "name": "Lat Pulldown",
     "category": "Back",
-    "primaryMuscles": ["Latissimus Dorsi"],
-    "secondaryMuscles": ["Biceps Brachii", "Teres Major", "Lower Trapezius"],
+    "primaryMuscles": [
+      "Latissimus Dorsi"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Teres Major",
+      "Lower Trapezius"
+    ],
     "equipment": "Cable",
     "movementPattern": "Vertical Pull",
     "difficulty": "Beginner",
     "instructions": "Grip wide overhand or neutral, lean back slightly (10-15 degrees), pull bar down to clavicle driving elbows down into back pockets.",
-    "techniqueCues": ["Depress scapulae before bending elbows", "Pull to upper chest", "Control the return to full stretch overhead"],
+    "techniqueCues": [
+      "Depress scapulae before bending elbows",
+      "Pull to upper chest",
+      "Control the return to full stretch overhead"
+    ],
     "safetyNotes": "Do not pull behind the neck.",
-    "contraindications": ["Acute Subacromial Impingement"],
-    "alternatives": ["Pull-Up", "Assisted Pull-Up Machine", "Straight-Arm Cable Pulldown"]
+    "contraindications": [
+      "Acute Subacromial Impingement"
+    ],
+    "alternatives": [
+      "Pull-Up",
+      "Assisted Pull-Up Machine",
+      "Straight-Arm Cable Pulldown"
+    ]
+  },
+  {
+    "name": "Neutral Grip Lat Pulldown",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Brachialis",
+      "Rhomboids"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Vertical Pull",
+    "difficulty": "Beginner",
+    "instructions": "Use V-bar or neutral grip handles, lean back slightly, pull to upper chest, squeeze lats.",
+    "techniqueCues": [
+      "Neutral grip reduces shoulder stress",
+      "Drive elbows down toward hips",
+      "Controlled stretch at top"
+    ],
+    "safetyNotes": "Easier on shoulders than wide-grip pulldowns.",
+    "contraindications": [],
+    "alternatives": [
+      "Lat Pulldown",
+      "Chin Ups"
+    ]
+  },
+  {
+    "name": "Barbell Row",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Rhomboids",
+      "Middle Trapezius"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Erector Spinae",
+      "Rear Deltoids"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Intermediate",
+    "instructions": "Hinge forward 45 degrees, grip bar shoulder width, pull bar to lower ribcage, squeeze shoulder blades.",
+    "techniqueCues": [
+      "Keep back flat",
+      "Pull to belly button area",
+      "Don't use excessive body English"
+    ],
+    "safetyNotes": "Maintain neutral spine. Reduce weight if lower back rounds.",
+    "contraindications": [
+      "Acute Lumbar Strain"
+    ],
+    "alternatives": [
+      "Chest-Supported Dumbbell Row",
+      "Seated Cable Row"
+    ]
+  },
+  {
+    "name": "Dumbbell Row",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Rhomboids"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Rear Deltoids"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Beginner",
+    "instructions": "One hand and knee on bench, pull dumbbell from arm's length to hip, squeeze lat at top.",
+    "techniqueCues": [
+      "Row to hip, not to chest",
+      "Keep torso stable",
+      "Full stretch at bottom"
+    ],
+    "safetyNotes": "Keep core braced to protect lower back.",
+    "contraindications": [],
+    "alternatives": [
+      "Barbell Row",
+      "Chest-Supported Dumbbell Row"
+    ]
+  },
+  {
+    "name": "Chest-Supported Dumbbell Row",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Rhomboids",
+      "Middle Trapezius"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Rear Deltoids"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Beginner",
+    "instructions": "Lie chest-down on a 30-45 degree incline bench, pull dumbbells toward hip crease, squeeze shoulder blades together at top.",
+    "techniqueCues": [
+      "Full stretch at the bottom",
+      "Pull with elbows towards waist",
+      "No momentum or body swinging"
+    ],
+    "safetyNotes": "Zero spinal loading, excellent for individuals with lower back limitations.",
+    "contraindications": [],
+    "alternatives": [
+      "Seated Cable Row",
+      "T-Bar Row",
+      "Single-Arm Dumbbell Row"
+    ]
+  },
+  {
+    "name": "Seated Cable Row",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Rhomboids"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Erector Spinae"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Beginner",
+    "instructions": "Sit with feet on platform, grab handle, pull to lower chest/abdomen, squeeze shoulder blades, extend arms forward.",
+    "techniqueCues": [
+      "Keep chest up",
+      "Don't lean back excessively",
+      "Full scapular protraction at stretch"
+    ],
+    "safetyNotes": "Maintain neutral spine throughout.",
+    "contraindications": [],
+    "alternatives": [
+      "Barbell Row",
+      "Machine Row"
+    ]
+  },
+  {
+    "name": "Machine Row",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Rhomboids"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Rear Deltoids"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Beginner",
+    "instructions": "Adjust chest pad, grip handles, pull toward torso squeezing shoulder blades, return with control.",
+    "techniqueCues": [
+      "Keep chest against pad",
+      "Squeeze at contraction",
+      "Full stretch forward"
+    ],
+    "safetyNotes": "Great for isolating back without lower back fatigue.",
+    "contraindications": [],
+    "alternatives": [
+      "Seated Cable Row",
+      "Barbell Row"
+    ]
+  },
+  {
+    "name": "T-Bar Row",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Rhomboids",
+      "Middle Trapezius"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Erector Spinae"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Intermediate",
+    "instructions": "Straddle the bar, grip V-handle, hinge forward, pull bar to chest, squeeze back muscles.",
+    "techniqueCues": [
+      "Keep back flat",
+      "Drive elbows back",
+      "Don't jerk the weight"
+    ],
+    "safetyNotes": "Maintain neutral spine. Heavy loading can stress lower back.",
+    "contraindications": [
+      "Lumbar Disc Herniation"
+    ],
+    "alternatives": [
+      "Barbell Row",
+      "Chest-Supported Row"
+    ]
+  },
+  {
+    "name": "Single Arm Cable Row",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Rhomboids"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Rear Deltoids",
+      "Core"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Beginner",
+    "instructions": "Stand or kneel at cable station, pull handle to hip with one arm, squeeze lat, return with control.",
+    "techniqueCues": [
+      "Rotate torso slightly for full range",
+      "Squeeze at contraction",
+      "Anti-rotation core engagement"
+    ],
+    "safetyNotes": "Maintain stable stance to avoid twisting.",
+    "contraindications": [],
+    "alternatives": [
+      "Dumbbell Row",
+      "Seated Cable Row"
+    ]
+  },
+  {
+    "name": "Straight Arm Pulldown",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi"
+    ],
+    "secondaryMuscles": [
+      "Teres Major",
+      "Posterior Deltoids"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Stand facing cable with bar attachment at high position. Keep arms straight, pull bar down to thighs in arc, squeeze lats.",
+    "techniqueCues": [
+      "Keep arms nearly straight throughout",
+      "Hinge slightly at hips",
+      "Feel the lat stretch at top"
+    ],
+    "safetyNotes": "Use light weight, focus on lat connection.",
+    "contraindications": [],
+    "alternatives": [
+      "Lat Pulldown",
+      "Pull Ups"
+    ]
+  },
+  {
+    "name": "Conventional Barbell Deadlift",
+    "category": "Back",
+    "primaryMuscles": [
+      "Erector Spinae",
+      "Gluteus Maximus",
+      "Hamstrings"
+    ],
+    "secondaryMuscles": [
+      "Quadriceps",
+      "Lats",
+      "Trapezius",
+      "Forearms"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Hip Hinge",
+    "difficulty": "Advanced",
+    "instructions": "Bar over midfoot, grip outside shins, pull slack out of bar with lats engaged, drive floor away while extending hips and knees synchronously.",
+    "techniqueCues": [
+      "Pull slack out of the bar",
+      "Push the floor away",
+      "Lock out with glutes, not lumbar hyperextension"
+    ],
+    "safetyNotes": "High spinal shear forces. Avoid during active lower back inflammation.",
+    "contraindications": [
+      "Lumbar Disc Herniation",
+      "Spondylolisthesis",
+      "Severe Inguinal Hernia"
+    ],
+    "alternatives": [
+      "Trap Bar Deadlift",
+      "Chest-Supported Row",
+      "Rack Pulls"
+    ]
+  },
+  {
+    "name": "Romanian Deadlift",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Hamstrings",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Erector Spinae",
+      "Lats",
+      "Forearms"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Hip Hinge",
+    "difficulty": "Intermediate",
+    "instructions": "Stand tall holding bar at thighs, push hips backward with slight soft knee bend, lower bar along shins until deep hamstring stretch, thrust hips forward.",
+    "techniqueCues": [
+      "Hinge at hips, don't squat",
+      "Keep bar glued to thighs/shins",
+      "Neutral neck and flat back"
+    ],
+    "safetyNotes": "Do not round the lower back; reverse direction when pelvic posterior tilt begins.",
+    "contraindications": [
+      "Acute Lumbar Strain",
+      "Severe Hamstring Avulsion"
+    ],
+    "alternatives": [
+      "Dumbbell RDL",
+      "Lying Leg Curl",
+      "Single-Leg RDL"
+    ]
+  },
+  {
+    "name": "Back Extension",
+    "category": "Back",
+    "primaryMuscles": [
+      "Erector Spinae",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Hip Hinge",
+    "difficulty": "Beginner",
+    "instructions": "Position on hyperextension bench, lower torso until 90 degrees, extend back to neutral or slight hyperextension.",
+    "techniqueCues": [
+      "Squeeze glutes at top",
+      "Don't hyperextend excessively",
+      "Hold weight at chest for progression"
+    ],
+    "safetyNotes": "Avoid extreme hyperextension beyond neutral.",
+    "contraindications": [
+      "Acute Lumbar Pain"
+    ],
+    "alternatives": [
+      "Romanian Deadlift",
+      "Good Mornings"
+    ]
+  },
+  {
+    "name": "Seated Dumbbell Shoulder Press",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Anterior Deltoids",
+      "Lateral Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii",
+      "Upper Trapezius"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Vertical Push",
+    "difficulty": "Beginner",
+    "instructions": "Sit on bench with back support, press dumbbells from shoulder height to lockout overhead.",
+    "techniqueCues": [
+      "Keep core braced",
+      "Press in slight arc converging at top",
+      "Control the descent"
+    ],
+    "safetyNotes": "Use back support to protect lumbar spine.",
+    "contraindications": [
+      "Shoulder Impingement"
+    ],
+    "alternatives": [
+      "Machine Shoulder Press",
+      "Barbell Overhead Press"
+    ]
+  },
+  {
+    "name": "Machine Shoulder Press",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Anterior Deltoids",
+      "Lateral Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Vertical Push",
+    "difficulty": "Beginner",
+    "instructions": "Adjust seat so handles are at shoulder height, press upward to lockout, lower with control.",
+    "techniqueCues": [
+      "Keep back against pad",
+      "Full lockout at top",
+      "Controlled negative"
+    ],
+    "safetyNotes": "Stable path makes it great for beginners and heavy training.",
+    "contraindications": [],
+    "alternatives": [
+      "Seated Dumbbell Shoulder Press",
+      "Barbell Overhead Press"
+    ]
   },
   {
     "name": "Overhead Standing Barbell Press (OHP)",
     "category": "Shoulders",
-    "primaryMuscles": ["Anterior Deltoids", "Lateral Deltoids"],
-    "secondaryMuscles": ["Triceps Brachii", "Upper Trapezius", "Core"],
+    "primaryMuscles": [
+      "Anterior Deltoids",
+      "Lateral Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii",
+      "Upper Trapezius",
+      "Core"
+    ],
     "equipment": "Barbell",
     "movementPattern": "Vertical Push",
     "difficulty": "Intermediate",
     "instructions": "Bar rested on clavicles, brace core and glutes, press vertically clearing chin, lock out directly over spine.",
-    "techniqueCues": ["Tuck chin to clear bar path", "Glutes and core locked tight", "Shrug slightly at full lockout"],
+    "techniqueCues": [
+      "Tuck chin to clear bar path",
+      "Glutes and core locked tight",
+      "Shrug slightly at full lockout"
+    ],
     "safetyNotes": "Avoid excessive lumbar hyperextension when pushing heavy loads overhead.",
-    "contraindications": ["Subacromial Impingement", "Lumbar Facet Syndrome"],
-    "alternatives": ["Seated Dumbbell Shoulder Press", "Machine Shoulder Press", "Landmine Press"]
+    "contraindications": [
+      "Subacromial Impingement",
+      "Lumbar Facet Syndrome"
+    ],
+    "alternatives": [
+      "Seated Dumbbell Shoulder Press",
+      "Machine Shoulder Press",
+      "Landmine Press"
+    ]
+  },
+  {
+    "name": "Arnold Press",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Anterior Deltoids",
+      "Lateral Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Vertical Push",
+    "difficulty": "Intermediate",
+    "instructions": "Start with dumbbells in front of face palms facing you, rotate and press upward simultaneously, finish with palms forward at top.",
+    "techniqueCues": [
+      "Smooth rotation throughout press",
+      "Full range of motion",
+      "Control the descent and rotation back"
+    ],
+    "safetyNotes": "Use lighter weight than standard shoulder press due to rotation.",
+    "contraindications": [
+      "Shoulder Impingement"
+    ],
+    "alternatives": [
+      "Seated Dumbbell Shoulder Press"
+    ]
   },
   {
     "name": "Dumbbell Lateral Raise",
     "category": "Shoulders",
-    "primaryMuscles": ["Lateral Deltoids"],
-    "secondaryMuscles": ["Upper Trapezius"],
+    "primaryMuscles": [
+      "Lateral Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Upper Trapezius"
+    ],
     "equipment": "Dumbbell",
     "movementPattern": "Isolation",
     "difficulty": "Beginner",
     "instructions": "Stand with slight forward torso tilt (15 degrees), raise dumbbells in the scapular plane (30 degrees forward) up to shoulder height, lower under control.",
-    "techniqueCues": ["Lead with elbows, not hands", "Raise in the scapular plane", "Pour water metaphor at top is outdated; maintain thumbs slightly higher"],
+    "techniqueCues": [
+      "Lead with elbows, not hands",
+      "Raise in the scapular plane",
+      "Maintain thumbs slightly higher"
+    ],
     "safetyNotes": "Do not swing with hips or jerk cervical spine.",
     "contraindications": [],
-    "alternatives": ["Cable Lateral Raise", "Machine Lateral Raise"]
+    "alternatives": [
+      "Cable Lateral Raise",
+      "Machine Lateral Raise"
+    ]
   },
   {
-    "name": "Bulgarian Split Squat",
-    "category": "Legs",
-    "primaryMuscles": ["Quadriceps", "Gluteus Maximus"],
-    "secondaryMuscles": ["Hamstrings", "Adductors"],
+    "name": "Cable Lateral Raise",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Lateral Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Upper Trapezius"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Stand beside low cable, grab handle with far hand, raise arm to side to shoulder height, lower with control.",
+    "techniqueCues": [
+      "Constant tension from cable",
+      "Lead with elbow",
+      "Slight forward lean"
+    ],
+    "safetyNotes": "Cables provide consistent tension throughout range.",
+    "contraindications": [],
+    "alternatives": [
+      "Dumbbell Lateral Raise",
+      "Machine Lateral Raise"
+    ]
+  },
+  {
+    "name": "Machine Lateral Raise",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Lateral Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Upper Trapezius"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit in machine, arms against pads, raise arms to shoulder height, lower with control.",
+    "techniqueCues": [
+      "Controlled tempo",
+      "Don't use momentum",
+      "Full range of motion"
+    ],
+    "safetyNotes": "Great for isolating lateral delts with minimal cheating.",
+    "contraindications": [],
+    "alternatives": [
+      "Dumbbell Lateral Raise",
+      "Cable Lateral Raise"
+    ]
+  },
+  {
+    "name": "Rear Delt Fly",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Posterior Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Rhomboids",
+      "Middle Trapezius"
+    ],
     "equipment": "Dumbbell",
-    "movementPattern": "Lunge",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Bend forward at hips, arms hanging down, raise dumbbells out to sides squeezing shoulder blades.",
+    "techniqueCues": [
+      "Lead with elbows",
+      "Squeeze at top",
+      "Maintain bent-over position"
+    ],
+    "safetyNotes": "Keep lower back neutral. Use light weight.",
+    "contraindications": [],
+    "alternatives": [
+      "Reverse Pec Deck",
+      "Face Pull"
+    ]
+  },
+  {
+    "name": "Reverse Pec Deck",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Posterior Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Rhomboids",
+      "Middle Trapezius"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit facing the machine pad, grab handles with arms extended, pull handles back squeezing shoulder blades.",
+    "techniqueCues": [
+      "Keep arms at shoulder height",
+      "Squeeze at full contraction",
+      "Control the return"
+    ],
+    "safetyNotes": "Don't go too far back if shoulders feel stressed.",
+    "contraindications": [],
+    "alternatives": [
+      "Rear Delt Fly",
+      "Face Pull"
+    ]
+  },
+  {
+    "name": "Face Pull",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Posterior Deltoids",
+      "External Rotators"
+    ],
+    "secondaryMuscles": [
+      "Rhomboids",
+      "Middle Trapezius"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Beginner",
+    "instructions": "Set cable at face height with rope attachment. Pull toward face, externally rotate at end position, squeeze rear delts.",
+    "techniqueCues": [
+      "Pull to forehead level",
+      "Externally rotate at end",
+      "High rep ranges (15-20)"
+    ],
+    "safetyNotes": "Excellent for shoulder health and rotator cuff strengthening.",
+    "contraindications": [],
+    "alternatives": [
+      "Reverse Pec Deck",
+      "Rear Delt Fly",
+      "Band Pull-Apart"
+    ]
+  },
+  {
+    "name": "Cable Y Raise",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Lateral Deltoids",
+      "Lower Trapezius"
+    ],
+    "secondaryMuscles": [
+      "Posterior Deltoids",
+      "Serratus Anterior"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Stand facing cable machine, grip handles from low position, raise arms in Y shape overhead.",
+    "techniqueCues": [
+      "Arms form Y shape at top",
+      "Control the movement",
+      "Light weight, high reps"
+    ],
+    "safetyNotes": "Great for shoulder health and scapular stability.",
+    "contraindications": [],
+    "alternatives": [
+      "Face Pull",
+      "Dumbbell Lateral Raise"
+    ]
+  },
+  {
+    "name": "Dumbbell Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii"
+    ],
+    "secondaryMuscles": [
+      "Brachialis",
+      "Forearms"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Stand holding dumbbells at sides, curl up rotating palms to face ceiling, lower with control.",
+    "techniqueCues": [
+      "Keep elbows pinned to sides",
+      "Supinate at top",
+      "Don't swing body"
+    ],
+    "safetyNotes": "Avoid excessive swinging. Keep core tight.",
+    "contraindications": [],
+    "alternatives": [
+      "Barbell Curl",
+      "Cable Curl"
+    ]
+  },
+  {
+    "name": "Incline Dumbbell Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii (Long Head)"
+    ],
+    "secondaryMuscles": [
+      "Brachialis"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit on 45-degree incline bench, arms hanging down, curl dumbbells up keeping elbows back.",
+    "techniqueCues": [
+      "Keep elbows pinned back for long head emphasis",
+      "Full stretch at bottom",
+      "Controlled movement"
+    ],
+    "safetyNotes": "Start light — the stretch position can be intense.",
+    "contraindications": [],
+    "alternatives": [
+      "Dumbbell Curl",
+      "Cable Curl"
+    ]
+  },
+  {
+    "name": "Hammer Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Brachialis",
+      "Brachioradialis"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Hold dumbbells with neutral grip (palms facing each other), curl up keeping neutral grip throughout.",
+    "techniqueCues": [
+      "Neutral grip throughout",
+      "Don't rotate wrists",
+      "Keep elbows at sides"
+    ],
+    "safetyNotes": "Easier on the wrists than supinated curls.",
+    "contraindications": [],
+    "alternatives": [
+      "Dumbbell Curl",
+      "Cable Curl"
+    ]
+  },
+  {
+    "name": "Preacher Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii (Short Head)"
+    ],
+    "secondaryMuscles": [
+      "Brachialis"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit at preacher bench, arms on pad, curl weight up to shoulder level, lower with control.",
+    "techniqueCues": [
+      "Keep upper arms flat on pad",
+      "Full extension at bottom",
+      "Don't bounce at bottom"
+    ],
+    "safetyNotes": "Don't fully extend under heavy load to protect the biceps tendon.",
+    "contraindications": [
+      "Distal Biceps Tendinopathy"
+    ],
+    "alternatives": [
+      "EZ-Bar Curl",
+      "Concentration Curl"
+    ]
+  },
+  {
+    "name": "EZ-Bar Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii"
+    ],
+    "secondaryMuscles": [
+      "Brachialis",
+      "Forearms"
+    ],
+    "equipment": "EZ-Bar",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Grip EZ-bar on the angled portions, curl from thighs to shoulders, lower with control.",
+    "techniqueCues": [
+      "Angled grip reduces wrist strain",
+      "Keep elbows at sides",
+      "Control the negative"
+    ],
+    "safetyNotes": "Easier on wrists than straight barbell curls.",
+    "contraindications": [],
+    "alternatives": [
+      "Barbell Curl",
+      "Dumbbell Curl"
+    ]
+  },
+  {
+    "name": "Barbell Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii"
+    ],
+    "secondaryMuscles": [
+      "Brachialis",
+      "Forearms"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Stand holding barbell with underhand grip, curl from thighs to shoulders, lower with control.",
+    "techniqueCues": [
+      "Keep elbows pinned",
+      "Don't lean back",
+      "Strict form over heavy weight"
+    ],
+    "safetyNotes": "Avoid excessive leaning back which stresses lower back.",
+    "contraindications": [],
+    "alternatives": [
+      "EZ-Bar Curl",
+      "Dumbbell Curl"
+    ]
+  },
+  {
+    "name": "Cable Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii"
+    ],
+    "secondaryMuscles": [
+      "Brachialis"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Stand facing low cable, grip bar or rope, curl up keeping elbows at sides.",
+    "techniqueCues": [
+      "Constant cable tension",
+      "Squeeze at top",
+      "Controlled eccentric"
+    ],
+    "safetyNotes": "Great for maintaining tension throughout range.",
+    "contraindications": [],
+    "alternatives": [
+      "Dumbbell Curl",
+      "Barbell Curl"
+    ]
+  },
+  {
+    "name": "Bayesian Cable Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii (Long Head)"
+    ],
+    "secondaryMuscles": [
+      "Brachialis"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
     "difficulty": "Intermediate",
-    "instructions": "Place one foot back on a bench, step forward with lead leg, drop straight down until back knee almost grazes floor, drive through lead midfoot.",
-    "techniqueCues": ["Slight forward torso lean targets glutes; upright torso targets quads", "Keep front knee stable", "Most weight in front foot"],
-    "safetyNotes": "Minimal lumbar spine axial loading. Excellent for unilateral symmetry and lower back safety.",
-    "contraindications": ["Severe Patellofemoral Pain"],
-    "alternatives": ["Walking Lunge", "Leg Press", "Step-Up"]
+    "instructions": "Stand facing away from low cable, arm behind body, curl forward keeping elbow back.",
+    "techniqueCues": [
+      "Arm starts behind body for max stretch",
+      "Keep elbow behind torso",
+      "Full range of motion"
+    ],
+    "safetyNotes": "Use light weight. Long head gets maximum stretch.",
+    "contraindications": [],
+    "alternatives": [
+      "Incline Dumbbell Curl",
+      "Cable Curl"
+    ]
+  },
+  {
+    "name": "Concentration Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii"
+    ],
+    "secondaryMuscles": [
+      "Brachialis"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit on bench, brace elbow against inner thigh, curl dumbbell up with strict form.",
+    "techniqueCues": [
+      "Elbow braced against thigh",
+      "Full supination at top",
+      "Slow negative"
+    ],
+    "safetyNotes": "Great for isolating biceps with no body movement.",
+    "contraindications": [],
+    "alternatives": [
+      "Preacher Curl",
+      "Dumbbell Curl"
+    ]
+  },
+  {
+    "name": "Cable Triceps Pushdown",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Triceps Brachii (Lateral Head)"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii (Medial Head)"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Stand at cable station with bar attachment, press down to full elbow extension, return to 90 degrees.",
+    "techniqueCues": [
+      "Keep elbows pinned to sides",
+      "Full lockout at bottom",
+      "Don't let elbows flare"
+    ],
+    "safetyNotes": "Do not use excessive weight that causes body lean.",
+    "contraindications": [],
+    "alternatives": [
+      "Rope Pushdown",
+      "Dips"
+    ]
+  },
+  {
+    "name": "Rope Pushdown",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Triceps Brachii"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Use rope attachment on cable, push down and split rope apart at bottom for extra contraction.",
+    "techniqueCues": [
+      "Spread rope at bottom",
+      "Keep elbows pinned",
+      "Squeeze triceps at lockout"
+    ],
+    "safetyNotes": "Great for all three triceps heads.",
+    "contraindications": [],
+    "alternatives": [
+      "Cable Triceps Pushdown",
+      "EZ-Bar Pushdown"
+    ]
+  },
+  {
+    "name": "EZ-Bar Pushdown",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Triceps Brachii"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Attach EZ-bar to high cable, grip with overhand, push down to full extension.",
+    "techniqueCues": [
+      "Elbows tight to body",
+      "Full extension",
+      "Control the return"
+    ],
+    "safetyNotes": "EZ-bar angle is easier on wrists.",
+    "contraindications": [],
+    "alternatives": [
+      "Cable Triceps Pushdown",
+      "Rope Pushdown"
+    ]
+  },
+  {
+    "name": "Overhead Cable Triceps Extension",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Triceps Brachii (Long Head)"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Face away from cable with rope attachment overhead, extend arms forward and up, squeeze triceps.",
+    "techniqueCues": [
+      "Maximize stretch on long head",
+      "Keep elbows close to head",
+      "Full extension"
+    ],
+    "safetyNotes": "Keep core braced to avoid lower back strain.",
+    "contraindications": [],
+    "alternatives": [
+      "Dumbbell Overhead Triceps Extension",
+      "Skull Crusher"
+    ]
+  },
+  {
+    "name": "Dumbbell Overhead Triceps Extension",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Triceps Brachii (Long Head)"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "Dumbbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Hold one dumbbell with both hands overhead, lower behind head bending at elbows, extend back up.",
+    "techniqueCues": [
+      "Keep elbows pointing up",
+      "Full stretch at bottom",
+      "Controlled throughout"
+    ],
+    "safetyNotes": "Be careful lowering weight behind head.",
+    "contraindications": [
+      "Elbow Pain"
+    ],
+    "alternatives": [
+      "Overhead Cable Triceps Extension",
+      "Skull Crusher"
+    ]
+  },
+  {
+    "name": "Skull Crusher",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Triceps Brachii"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "EZ-Bar",
+    "movementPattern": "Isolation",
+    "difficulty": "Intermediate",
+    "instructions": "Lie on bench, hold EZ-bar above chest, lower to forehead by bending elbows, press back up.",
+    "techniqueCues": [
+      "Lower bar towards hairline for deep stretch",
+      "Keep upper arms vertical",
+      "Controlled descent"
+    ],
+    "safetyNotes": "Use a spotter or lower to behind the head to protect the face.",
+    "contraindications": [
+      "Elbow Pain",
+      "Triceps Tendinopathy"
+    ],
+    "alternatives": [
+      "Cable Triceps Pushdown",
+      "Overhead Extension"
+    ]
+  },
+  {
+    "name": "Close Grip Bench Press",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Triceps Brachii",
+      "Pectoralis Major"
+    ],
+    "secondaryMuscles": [
+      "Anterior Deltoids"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Horizontal Push",
+    "difficulty": "Intermediate",
+    "instructions": "Lie on bench, grip barbell shoulder-width or slightly narrower, lower to chest, press up.",
+    "techniqueCues": [
+      "Keep elbows close to body",
+      "Touch lower chest",
+      "Full lockout"
+    ],
+    "safetyNotes": "Don't grip too narrow — wrist strain risk.",
+    "contraindications": [],
+    "alternatives": [
+      "Cable Triceps Pushdown",
+      "Dips"
+    ]
+  },
+  {
+    "name": "Barbell Back Squat",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Quadriceps",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Erector Spinae",
+      "Core"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Squat",
+    "difficulty": "Intermediate",
+    "instructions": "Bar on upper traps, feet shoulder width, descend by pushing hips back and bending knees to at least parallel, drive up through midfoot.",
+    "techniqueCues": [
+      "Sit back into heels",
+      "Knees track over toes",
+      "Maintain upright torso",
+      "Brace core before descending"
+    ],
+    "safetyNotes": "Use squat rack with safety bars. Do not round lower back at bottom.",
+    "contraindications": [
+      "Severe Lumbar Disc Herniation",
+      "Acute Knee Injury"
+    ],
+    "alternatives": [
+      "Leg Press",
+      "Goblet Squat",
+      "Bulgarian Split Squat"
+    ]
+  },
+  {
+    "name": "Front Squat",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Quadriceps",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Core",
+      "Upper Back"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Squat",
+    "difficulty": "Advanced",
+    "instructions": "Bar on front delts in clean grip or cross-arm position, maintain upright torso, squat to depth.",
+    "techniqueCues": [
+      "Elbows high",
+      "Very upright torso",
+      "Push knees out"
+    ],
+    "safetyNotes": "Requires good wrist and thoracic mobility. Easier to bail than back squat.",
+    "contraindications": [
+      "Wrist Injury",
+      "Thoracic Mobility Limitation"
+    ],
+    "alternatives": [
+      "Barbell Back Squat",
+      "Goblet Squat"
+    ]
+  },
+  {
+    "name": "Hack Squat",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Quadriceps"
+    ],
+    "secondaryMuscles": [
+      "Gluteus Maximus",
+      "Hamstrings"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Squat",
+    "difficulty": "Beginner",
+    "instructions": "Position on hack squat machine, shoulders under pads, feet on platform, lower to depth, press up.",
+    "techniqueCues": [
+      "Keep back flat against pad",
+      "Feet lower on platform for more quad emphasis",
+      "Full depth"
+    ],
+    "safetyNotes": "Keep back against pad throughout. Don't lock knees aggressively.",
+    "contraindications": [],
+    "alternatives": [
+      "Barbell Back Squat",
+      "Leg Press"
+    ]
   },
   {
     "name": "Leg Press",
     "category": "Legs",
-    "primaryMuscles": ["Quadriceps", "Gluteus Maximus"],
-    "secondaryMuscles": ["Hamstrings"],
+    "primaryMuscles": [
+      "Quadriceps",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
     "equipment": "Machine",
     "movementPattern": "Squat",
     "difficulty": "Beginner",
     "instructions": "Place feet shoulder-width on sled, release safety, lower sled until knees reach 90 degrees without lower back peeling off back pad, push back up.",
-    "techniqueCues": ["Keep lower back firmly pressed into pad", "Do not lock knees aggressively at top", "Control 3-second descent"],
+    "techniqueCues": [
+      "Keep lower back firmly pressed into pad",
+      "Do not lock knees aggressively at top",
+      "Control 3-second descent"
+    ],
     "safetyNotes": "Do not allow butt to lift off pad at bottom (butt-wink) to avoid lumbar disc compression.",
     "contraindications": [],
-    "alternatives": ["Barbell Back Squat", "Hack Squat", "Goblet Squat"]
+    "alternatives": [
+      "Barbell Back Squat",
+      "Hack Squat",
+      "Goblet Squat"
+    ]
   },
   {
-    "name": "Lying Leg Curl",
+    "name": "Bulgarian Split Squat",
     "category": "Legs",
-    "primaryMuscles": ["Hamstrings"],
-    "secondaryMuscles": ["Gastrocnemius"],
-    "equipment": "Machine",
-    "movementPattern": "Isolation",
+    "primaryMuscles": [
+      "Quadriceps",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Adductors"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Lunge",
+    "difficulty": "Intermediate",
+    "instructions": "Place one foot back on a bench, step forward with lead leg, drop straight down until back knee almost grazes floor, drive through lead midfoot.",
+    "techniqueCues": [
+      "Slight forward torso lean targets glutes; upright torso targets quads",
+      "Keep front knee stable",
+      "Most weight in front foot"
+    ],
+    "safetyNotes": "Minimal lumbar spine axial loading. Excellent for unilateral symmetry and lower back safety.",
+    "contraindications": [
+      "Severe Patellofemoral Pain"
+    ],
+    "alternatives": [
+      "Walking Lunge",
+      "Leg Press",
+      "Step-Up"
+    ]
+  },
+  {
+    "name": "Walking Lunges",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Quadriceps",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Core"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Lunge",
     "difficulty": "Beginner",
-    "instructions": "Lie prone on bench, pad behind lower calves, curl weight toward glutes, pause at contraction, slowly lower.",
-    "techniqueCues": ["Keep hips glued to pad", "Dorsiflex toes for greater hamstring activation", "Smooth 2-second negative"],
-    "safetyNotes": "Do not jerk with lower back to initiate movement.",
+    "instructions": "Hold dumbbells at sides, step forward into lunge position, push off front foot, step forward with other leg.",
+    "techniqueCues": [
+      "90-degree knee angle at bottom",
+      "Keep torso upright",
+      "Controlled steps"
+    ],
+    "safetyNotes": "Ensure adequate space. Start with bodyweight.",
+    "contraindications": [
+      "Balance Issues"
+    ],
+    "alternatives": [
+      "Reverse Lunges",
+      "Bulgarian Split Squat"
+    ]
+  },
+  {
+    "name": "Reverse Lunges",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Quadriceps",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Lunge",
+    "difficulty": "Beginner",
+    "instructions": "Step backward into lunge, lower until back knee nearly touches ground, push off back foot to return.",
+    "techniqueCues": [
+      "Step back, not forward",
+      "Front knee tracks over toes",
+      "Push through front heel"
+    ],
+    "safetyNotes": "Easier on knees than forward lunges.",
     "contraindications": [],
-    "alternatives": ["Seated Leg Curl", "Romanian Deadlift", "Swiss Ball Leg Curl"]
+    "alternatives": [
+      "Walking Lunges",
+      "Bulgarian Split Squat"
+    ]
   },
   {
     "name": "Leg Extension",
     "category": "Legs",
-    "primaryMuscles": ["Quadriceps"],
+    "primaryMuscles": [
+      "Quadriceps"
+    ],
     "secondaryMuscles": [],
     "equipment": "Machine",
     "movementPattern": "Isolation",
     "difficulty": "Beginner",
     "instructions": "Sit with back pad supporting lumbar, pad on lower shins, extend knees smoothly to full extension, hold for 1 second, lower slowly.",
-    "techniqueCues": ["Align knee joint with machine pivot point", "Squeeze quads at top", "Never let stack slam between reps"],
-    "safetyNotes": "High patellofemoral shear forces at terminal extension (0-30 degrees). Limit range if patellar tendinitis is active.",
-    "contraindications": ["Acute Patellar Tendinopathy", "ACL Reconstruction Early Phase"],
-    "alternatives": ["Sissy Squat", "Spanish Squat", "Reverse Nordic Curl"]
+    "techniqueCues": [
+      "Align knee joint with machine pivot point",
+      "Squeeze quads at top",
+      "Never let stack slam between reps"
+    ],
+    "safetyNotes": "High patellofemoral shear forces at terminal extension. Limit range if patellar tendinitis is active.",
+    "contraindications": [
+      "Acute Patellar Tendinopathy",
+      "ACL Reconstruction Early Phase"
+    ],
+    "alternatives": [
+      "Sissy Squat",
+      "Spanish Squat",
+      "Reverse Nordic Curl"
+    ]
+  },
+  {
+    "name": "Lying Leg Curl",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Hamstrings"
+    ],
+    "secondaryMuscles": [
+      "Gastrocnemius"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Lie prone on bench, pad behind lower calves, curl weight toward glutes, pause at contraction, slowly lower.",
+    "techniqueCues": [
+      "Keep hips glued to pad",
+      "Dorsiflex toes for greater hamstring activation",
+      "Smooth 2-second negative"
+    ],
+    "safetyNotes": "Do not jerk with lower back to initiate movement.",
+    "contraindications": [],
+    "alternatives": [
+      "Seated Leg Curl",
+      "Romanian Deadlift",
+      "Swiss Ball Leg Curl"
+    ]
+  },
+  {
+    "name": "Seated Leg Curl",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Hamstrings"
+    ],
+    "secondaryMuscles": [
+      "Gastrocnemius"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit in machine, pad behind lower calves, curl heels toward glutes, squeeze hamstrings, return with control.",
+    "techniqueCues": [
+      "Full range of motion",
+      "Squeeze at contraction",
+      "Controlled negative"
+    ],
+    "safetyNotes": "Provides hamstring stretch in the lengthened position.",
+    "contraindications": [],
+    "alternatives": [
+      "Lying Leg Curl",
+      "Romanian Deadlift"
+    ]
+  },
+  {
+    "name": "Stiff Leg Deadlift",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Hamstrings",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Erector Spinae"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Hip Hinge",
+    "difficulty": "Intermediate",
+    "instructions": "Stand with bar at thighs, keep legs nearly straight (slight bend), hinge forward lowering bar, return to standing.",
+    "techniqueCues": [
+      "Minimal knee bend compared to RDL",
+      "Feel deep hamstring stretch",
+      "Keep bar close to body"
+    ],
+    "safetyNotes": "More demanding on hamstring flexibility than RDL.",
+    "contraindications": [
+      "Acute Lumbar Strain"
+    ],
+    "alternatives": [
+      "Romanian Deadlift",
+      "Lying Leg Curl"
+    ]
+  },
+  {
+    "name": "Hip Thrust",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings",
+      "Quadriceps"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Hip Hinge",
+    "difficulty": "Beginner",
+    "instructions": "Upper back on bench, bar across hips, drive hips up to full extension, squeeze glutes, lower with control.",
+    "techniqueCues": [
+      "Full hip extension at top",
+      "Squeeze glutes 1 second at top",
+      "Keep chin tucked"
+    ],
+    "safetyNotes": "Use a barbell pad for comfort.",
+    "contraindications": [],
+    "alternatives": [
+      "Glute Bridge",
+      "Cable Kickback"
+    ]
+  },
+  {
+    "name": "Glute Bridge",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Hip Hinge",
+    "difficulty": "Beginner",
+    "instructions": "Lie on back, feet flat on floor, drive hips up squeezing glutes, lower with control.",
+    "techniqueCues": [
+      "Full hip extension",
+      "Squeeze glutes at top",
+      "Don't hyperextend lower back"
+    ],
+    "safetyNotes": "Can be loaded with a dumbbell or barbell for progression.",
+    "contraindications": [],
+    "alternatives": [
+      "Hip Thrust",
+      "Cable Kickback"
+    ]
+  },
+  {
+    "name": "Cable Kickback",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Hamstrings"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Attach ankle strap to low cable, face machine, kick leg back squeezing glute, return with control.",
+    "techniqueCues": [
+      "Keep core tight",
+      "Squeeze glute at top",
+      "Don't arch lower back"
+    ],
+    "safetyNotes": "Focus on glute contraction, not momentum.",
+    "contraindications": [],
+    "alternatives": [
+      "Glute Bridge",
+      "Hip Thrust"
+    ]
   },
   {
     "name": "Standing Calf Raise",
     "category": "Legs",
-    "primaryMuscles": ["Gastrocnemius"],
-    "secondaryMuscles": ["Soleus"],
+    "primaryMuscles": [
+      "Gastrocnemius"
+    ],
+    "secondaryMuscles": [
+      "Soleus"
+    ],
     "equipment": "Machine",
     "movementPattern": "Isolation",
     "difficulty": "Beginner",
-    "instructions": "Balls of feet on platform edge, lower heels for full deep stretch, pause 2 seconds, drive up onto big toes for peak contraction.",
-    "techniqueCues": ["2 second pause at bottom stretch eliminates achilles tendon recoil", "Push through first and second metatarsals", "Controlled tempo"],
-    "safetyNotes": "Do not bounce at the bottom.",
-    "contraindications": ["Achilles Tendinitis"],
-    "alternatives": ["Seated Calf Raise", "Leg Press Calf Extension"]
-  },
-  {
-    "name": "Incline Dumbbell Biceps Curl",
-    "category": "Arms",
-    "primaryMuscles": ["Biceps Brachii (Long Head)"],
-    "secondaryMuscles": ["Brachialis", "Forearms"],
-    "equipment": "Dumbbell",
-    "movementPattern": "Isolation",
-    "difficulty": "Beginner",
-    "instructions": "Set bench to 45-60 degrees, lean back with arms hanging straight down, curl dumbbells while supinating wrists, squeeze at top.",
-    "techniqueCues": ["Keep elbows pinned behind torso for long head stretch", "Supinate wrists as you curl", "Full extension at bottom"],
-    "safetyNotes": "Do not use excessive weight that forces shoulder hitching.",
-    "contraindications": ["Distal Biceps Tendinopathy"],
-    "alternatives": ["Barbell Curl", "Cable Curl", "Preacher Curl"]
-  },
-  {
-    "name": "Cable Triceps Pushdown",
-    "category": "Arms",
-    "primaryMuscles": ["Triceps Brachii (Lateral & Medial Heads)"],
-    "secondaryMuscles": ["Anconeus"],
-    "equipment": "Cable",
-    "movementPattern": "Isolation",
-    "difficulty": "Beginner",
-    "instructions": "Attach rope or straight bar to high pulley, pin elbows to ribs, push down until arms are fully locked, squeeze triceps, return under control.",
-    "techniqueCues": ["Keep elbows stationary at sides", "Spread rope at bottom for full lockout", "Keep torso braced"],
-    "safetyNotes": "Do not allow elbows to flare or drift forward during extension.",
-    "contraindications": ["Olecranon Bursitis", "Medial Epicondylitis"],
-    "alternatives": ["Overhead Cable Triceps Extension", "Skull Crushers", "Close-Grip Bench Press"]
-  },
-  {
-    "name": "Face Pull",
-    "category": "Shoulders",
-    "primaryMuscles": ["Rear Deltoids", "Infraspinatus", "Teres Minor"],
-    "secondaryMuscles": ["Rhomboids", "Trapezius"],
-    "equipment": "Cable",
-    "movementPattern": "Horizontal Pull",
-    "difficulty": "Beginner",
-    "instructions": "Set rope at eye level, pull toward bridge of nose while externally rotating shoulders (hands finishing higher than elbows), pause 1 sec.",
-    "techniqueCues": ["Thumb facing back at completion", "Pull apart and backward simultaneously", "Focus on rotator cuff external rotation"],
-    "safetyNotes": "Excellent therapeutic movement for shoulder health and posture.",
+    "instructions": "Stand on calf raise machine, lower heels below platform for full stretch, rise to full contraction on toes.",
+    "techniqueCues": [
+      "Full range of motion",
+      "2-second pause at full stretch",
+      "Don't bounce"
+    ],
+    "safetyNotes": "Control the negative portion to avoid Achilles strain.",
     "contraindications": [],
-    "alternatives": ["Reverse Pec Deck", "Band Pull-Apart", "Prone Y-T-W Raises"]
+    "alternatives": [
+      "Seated Calf Raise",
+      "Dumbbell Calf Raise"
+    ]
+  },
+  {
+    "name": "Seated Calf Raise",
+    "category": "Legs",
+    "primaryMuscles": [
+      "Soleus"
+    ],
+    "secondaryMuscles": [
+      "Gastrocnemius"
+    ],
+    "equipment": "Machine",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit in machine, pad on knees, lower heels for stretch, press up on toes.",
+    "techniqueCues": [
+      "Targets soleus (bent knee position)",
+      "Full range of motion",
+      "Pause at bottom stretch"
+    ],
+    "safetyNotes": "Complements standing calf raises for complete calf development.",
+    "contraindications": [],
+    "alternatives": [
+      "Standing Calf Raise"
+    ]
+  },
+  {
+    "name": "Cable Crunch",
+    "category": "Core",
+    "primaryMuscles": [
+      "Rectus Abdominis"
+    ],
+    "secondaryMuscles": [
+      "Obliques"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Kneel facing cable with rope attachment, crunch downward bringing elbows toward knees, squeeze abs.",
+    "techniqueCues": [
+      "Curl spine, don't just hinge at hips",
+      "Squeeze abs at bottom",
+      "Control the return"
+    ],
+    "safetyNotes": "Don't use too much weight — focus on ab contraction.",
+    "contraindications": [],
+    "alternatives": [
+      "Decline Crunch",
+      "Hanging Leg Raise"
+    ]
+  },
+  {
+    "name": "Decline Crunch",
+    "category": "Core",
+    "primaryMuscles": [
+      "Rectus Abdominis"
+    ],
+    "secondaryMuscles": [
+      "Obliques"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Lie on decline bench, feet hooked, curl upper body up squeezing abs, lower with control.",
+    "techniqueCues": [
+      "Curl the spine",
+      "Don't use momentum",
+      "Hold weight at chest for progression"
+    ],
+    "safetyNotes": "Don't pull on neck.",
+    "contraindications": [],
+    "alternatives": [
+      "Cable Crunch",
+      "Hanging Leg Raise"
+    ]
+  },
+  {
+    "name": "Hanging Leg Raise",
+    "category": "Core",
+    "primaryMuscles": [
+      "Rectus Abdominis",
+      "Hip Flexors"
+    ],
+    "secondaryMuscles": [
+      "Obliques"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Isolation",
+    "difficulty": "Intermediate",
+    "instructions": "Hang from bar, raise legs to 90 degrees or higher, lower with control.",
+    "techniqueCues": [
+      "Posterior pelvic tilt at top",
+      "Don't swing",
+      "Control the descent"
+    ],
+    "safetyNotes": "Start with knee raises if straight legs are too difficult.",
+    "contraindications": [
+      "Shoulder Impingement"
+    ],
+    "alternatives": [
+      "Knee Raise",
+      "Cable Crunch"
+    ]
   },
   {
     "name": "Hanging Knee / Leg Raise",
     "category": "Core",
-    "primaryMuscles": ["Rectus Abdominis", "Iliopsoas"],
-    "secondaryMuscles": ["Obliques", "Forearms"],
+    "primaryMuscles": [
+      "Rectus Abdominis",
+      "Hip Flexors"
+    ],
+    "secondaryMuscles": [
+      "Obliques"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Hang from bar, raise knees toward chest with posterior pelvic tilt, lower with control.",
+    "techniqueCues": [
+      "Posterior pelvic tilt at the top for rectus abdominis",
+      "Control the swing",
+      "Progress to straight legs"
+    ],
+    "safetyNotes": "Use ab straps if grip is limiting.",
+    "contraindications": [],
+    "alternatives": [
+      "Hanging Leg Raise",
+      "Cable Crunch"
+    ]
+  },
+  {
+    "name": "Ab Wheel Rollout",
+    "category": "Core",
+    "primaryMuscles": [
+      "Rectus Abdominis"
+    ],
+    "secondaryMuscles": [
+      "Obliques",
+      "Lats",
+      "Hip Flexors"
+    ],
+    "equipment": "Other",
+    "movementPattern": "Isolation",
+    "difficulty": "Intermediate",
+    "instructions": "Kneel holding ab wheel, roll forward extending body, pull back using core.",
+    "techniqueCues": [
+      "Keep core tight",
+      "Don't let hips sag",
+      "Start with short range"
+    ],
+    "safetyNotes": "Very demanding on the core. Avoid if lower back issues exist.",
+    "contraindications": [
+      "Lower Back Pain"
+    ],
+    "alternatives": [
+      "Plank",
+      "Cable Crunch"
+    ]
+  },
+  {
+    "name": "Plank",
+    "category": "Core",
+    "primaryMuscles": [
+      "Rectus Abdominis",
+      "Transverse Abdominis"
+    ],
+    "secondaryMuscles": [
+      "Obliques",
+      "Erector Spinae"
+    ],
     "equipment": "Bodyweight",
     "movementPattern": "Carries / Core",
-    "difficulty": "Intermediate",
-    "instructions": "Hang from pull-up bar with overhand grip, roll pelvis upward while raising knees to chest, lower with control without swinging.",
-    "techniqueCues": ["Focus on posterior pelvic tilt", "Do not swing legs with momentum", "Exhale as knees reach top"],
-    "safetyNotes": "Avoid if suffering from acute inguinal hernia or severe grip limitations.",
-    "contraindications": ["Inguinal Hernia"],
-    "alternatives": ["Cable Crunch", "Plank", "Ab Wheel Rollout"]
+    "difficulty": "Beginner",
+    "instructions": "Forearms and toes on ground, body in straight line, hold position engaging core.",
+    "techniqueCues": [
+      "Brace core as if expecting impact",
+      "Don't let hips sag or pike",
+      "Breathe normally"
+    ],
+    "safetyNotes": "Modify on knees if too challenging.",
+    "contraindications": [],
+    "alternatives": [
+      "Side Plank",
+      "Dead Bug"
+    ]
+  },
+  {
+    "name": "Side Plank",
+    "category": "Core",
+    "primaryMuscles": [
+      "Obliques"
+    ],
+    "secondaryMuscles": [
+      "Quadratus Lumborum",
+      "Gluteus Medius"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Carries / Core",
+    "difficulty": "Beginner",
+    "instructions": "Lie on side, prop up on forearm, lift hips creating straight line from head to feet, hold.",
+    "techniqueCues": [
+      "Stack feet or stagger",
+      "Keep hips elevated",
+      "Don't rotate forward or back"
+    ],
+    "safetyNotes": "Modify on knees if needed.",
+    "contraindications": [],
+    "alternatives": [
+      "Plank",
+      "Pallof Press"
+    ]
+  },
+  {
+    "name": "Pallof Press",
+    "category": "Core",
+    "primaryMuscles": [
+      "Obliques",
+      "Transverse Abdominis"
+    ],
+    "secondaryMuscles": [
+      "Rectus Abdominis"
+    ],
+    "equipment": "Cable",
+    "movementPattern": "Carries / Core",
+    "difficulty": "Beginner",
+    "instructions": "Stand sideways to cable at chest height, hold handle at chest, press forward resisting rotation, return.",
+    "techniqueCues": [
+      "Resist rotation — anti-rotation exercise",
+      "Keep core braced",
+      "Control the movement"
+    ],
+    "safetyNotes": "Great for functional core stability.",
+    "contraindications": [],
+    "alternatives": [
+      "Side Plank",
+      "Cable Woodchopper"
+    ]
+  },
+  {
+    "name": "Russian Twist",
+    "category": "Core",
+    "primaryMuscles": [
+      "Obliques"
+    ],
+    "secondaryMuscles": [
+      "Rectus Abdominis",
+      "Hip Flexors"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit with torso leaned back 45 degrees, feet off floor, rotate torso side to side touching ground each side.",
+    "techniqueCues": [
+      "Rotate through thoracic spine",
+      "Keep chest up",
+      "Hold weight for progression"
+    ],
+    "safetyNotes": "Avoid if you have lower back issues. Control the rotation.",
+    "contraindications": [
+      "Lower Back Pain"
+    ],
+    "alternatives": [
+      "Pallof Press",
+      "Cable Woodchopper"
+    ]
   },
   {
     "name": "Cable Woodchopper",
     "category": "Core",
-    "primaryMuscles": ["Internal & External Obliques"],
-    "secondaryMuscles": ["Rectus Abdominis", "Shoulders"],
+    "primaryMuscles": [
+      "Obliques",
+      "Transverse Abdominis"
+    ],
+    "secondaryMuscles": [
+      "Rectus Abdominis",
+      "Shoulders"
+    ],
     "equipment": "Cable",
     "movementPattern": "Carries / Core",
     "difficulty": "Beginner",
-    "instructions": "Stand perpendicular to high cable, rotate torso and arms downward across body toward opposite hip, pivot back foot, return under control.",
-    "techniqueCues": ["Initiate movement with core, not arms", "Keep hips and shoulders coordinated", "Controlled return"],
-    "safetyNotes": "Avoid aggressive rotational torque under load for lumbar disc pathology.",
-    "contraindications": ["Lumbar Disc Herniation", "Rib Stress Fracture"],
-    "alternatives": ["Pallof Press", "Side Plank", "Russian Twist"]
+    "instructions": "Set cable high, grip handle with both hands, pull diagonally across body rotating torso.",
+    "techniqueCues": [
+      "Rotate through thoracic spine, not lumbar",
+      "Control throughout",
+      "Squeeze obliques at bottom"
+    ],
+    "safetyNotes": "Keep feet planted. Don't round lower back.",
+    "contraindications": [],
+    "alternatives": [
+      "Russian Twist",
+      "Pallof Press"
+    ]
   },
   {
     "name": "Goblet Squat",
     "category": "Legs",
-    "primaryMuscles": ["Quadriceps", "Gluteus Maximus"],
-    "secondaryMuscles": ["Core", "Upper Back"],
+    "primaryMuscles": [
+      "Quadriceps",
+      "Gluteus Maximus"
+    ],
+    "secondaryMuscles": [
+      "Core",
+      "Upper Back"
+    ],
     "equipment": "Dumbbell",
     "movementPattern": "Squat",
     "difficulty": "Beginner",
-    "instructions": "Hold a dumbbell vertically against sternum, stand with feet slightly wider than shoulder-width, squat down until elbows touch inside of knees, stand tall.",
-    "techniqueCues": ["Keep weight glued to chest", "Chest proud, elbows inside knees", "Push through whole foot"],
-    "safetyNotes": "Encourages upright torso; great entry squat for lower back safety.",
+    "instructions": "Hold dumbbell at chest like a goblet, squat to depth keeping torso upright, stand back up.",
+    "techniqueCues": [
+      "Keep chest up and elbows inside knees",
+      "Sit between your legs",
+      "Drive through whole foot"
+    ],
+    "safetyNotes": "Excellent beginner squat variation. Self-limiting weight keeps form honest.",
     "contraindications": [],
-    "alternatives": ["Barbell Back Squat", "Leg Press", "Bodyweight Squat"]
-  },
-  {
-    "name": "Seated Cable Row",
-    "category": "Back",
-    "primaryMuscles": ["Latissimus Dorsi", "Rhomboids"],
-    "secondaryMuscles": ["Biceps Brachii", "Erector Spinae"],
-    "equipment": "Cable",
-    "movementPattern": "Horizontal Pull",
-    "difficulty": "Beginner",
-    "instructions": "Sit tall with knees slightly bent, pull V-handle to lower abdomen while driving elbows back, squeeze lats, return under control with slight forward stretch.",
-    "techniqueCues": ["Maintain upright neutral spine", "Do not excessively rock torso forward and back", "Retract scapulae as handle reaches abdomen"],
-    "safetyNotes": "Avoid heavy torso hyperextension swinging.",
-    "contraindications": [],
-    "alternatives": ["Chest-Supported Row", "Barbell Row", "Single-Arm Cable Row"]
+    "alternatives": [
+      "Barbell Back Squat",
+      "Leg Press"
+    ]
   },
   {
     "name": "EZ-Bar Skull Crusher",
     "category": "Arms",
-    "primaryMuscles": ["Triceps Brachii (Long & Medial Heads)"],
-    "secondaryMuscles": ["Anconeus"],
-    "equipment": "Barbell",
+    "primaryMuscles": [
+      "Triceps Brachii"
+    ],
+    "secondaryMuscles": [],
+    "equipment": "EZ-Bar",
     "movementPattern": "Isolation",
     "difficulty": "Intermediate",
-    "instructions": "Lie flat on bench holding EZ-bar with narrow grip, lower bar toward hairline by bending elbows, press bar back up to vertical.",
-    "techniqueCues": ["Keep upper arms fixed at slight angle backwards", "Tuck elbows in, do not flare wide", "Smooth control on descent"],
-    "safetyNotes": "Stop just above forehead; do not drop weight. Warm up elbows thoroughly.",
-    "contraindications": ["Triceps Tendinopathy", "Olecranon Bursitis"],
-    "alternatives": ["Cable Overhead Triceps Extension", "Dumbbell Overhead Extension"]
+    "instructions": "Lie on bench, hold EZ-bar above chest, lower to forehead by bending elbows, press back up.",
+    "techniqueCues": [
+      "Lower bar towards hairline for deep stretch",
+      "Keep upper arms vertical",
+      "Controlled descent"
+    ],
+    "safetyNotes": "Lower to behind the head for safety and better stretch.",
+    "contraindications": [
+      "Elbow Pain"
+    ],
+    "alternatives": [
+      "Cable Triceps Pushdown",
+      "Overhead Extension"
+    ]
   },
   {
     "name": "Farmer's Walk",
     "category": "Full Body",
-    "primaryMuscles": ["Forearms", "Trapezius", "Core"],
-    "secondaryMuscles": ["Gluteus Medius", "Calves"],
+    "primaryMuscles": [
+      "Trapezius",
+      "Forearms",
+      "Core"
+    ],
+    "secondaryMuscles": [
+      "Legs",
+      "Shoulders"
+    ],
     "equipment": "Dumbbell",
     "movementPattern": "Carries / Core",
     "difficulty": "Beginner",
-    "instructions": "Deadlift heavy dumbbells or trap bar, stand tall with shoulders back, walk in smooth deliberate steps for distance or time, keeping core rigid.",
-    "techniqueCues": ["Ribcage down, pelvis neutral", "Do not let weights swing into legs", "Short, fast, controlled steps"],
-    "safetyNotes": "Set weights down with a deadlift hip hinge, never round lower back.",
-    "contraindications": ["Acute Disc Herniation", "Severe Wrist Sprain"],
-    "alternatives": ["Suitcase Carry", "Overhead Carry", "Plate Pinch Carry"]
+    "instructions": "Hold heavy dumbbells at sides, walk with upright posture for distance or time.",
+    "techniqueCues": [
+      "Shoulders back and down",
+      "Core braced",
+      "Short controlled steps"
+    ],
+    "safetyNotes": "Excellent for grip strength and overall conditioning.",
+    "contraindications": [],
+    "alternatives": [
+      "Suitcase Carry",
+      "Trap Bar Carry"
+    ]
+  },
+  {
+    "name": "Incline Dumbbell Biceps Curl",
+    "category": "Arms",
+    "primaryMuscles": [
+      "Biceps Brachii (Long Head)"
+    ],
+    "secondaryMuscles": [
+      "Brachialis"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Isolation",
+    "difficulty": "Beginner",
+    "instructions": "Sit on 45-degree incline bench, arms hanging straight down, curl dumbbells up keeping elbows pinned back.",
+    "techniqueCues": [
+      "Keep elbows pinned back for long head emphasis",
+      "Full stretch at bottom",
+      "Don't swing"
+    ],
+    "safetyNotes": "Start light — the stretched position is intense on the biceps tendon.",
+    "contraindications": [],
+    "alternatives": [
+      "Dumbbell Curl",
+      "Bayesian Cable Curl"
+    ]
+  },
+  {
+    "name": "Chest Supported Dumbbell Row",
+    "category": "Back",
+    "primaryMuscles": [
+      "Latissimus Dorsi",
+      "Rhomboids",
+      "Middle Trapezius"
+    ],
+    "secondaryMuscles": [
+      "Biceps Brachii",
+      "Rear Deltoids"
+    ],
+    "equipment": "Dumbbell",
+    "movementPattern": "Horizontal Pull",
+    "difficulty": "Beginner",
+    "instructions": "Lie prone on a 30-45 degree incline bench holding dumbbells. Pull elbows up and back towards hips, squeezing shoulder blades together.",
+    "techniqueCues": [
+      "Chest firmly pressed into pad",
+      "Drive elbows back towards hips",
+      "Squeeze scapulae at top peak"
+    ],
+    "safetyNotes": "Eliminates lower back strain completely. Safe for athletes with lumbar fatigue.",
+    "contraindications": [],
+    "alternatives": [
+      "Chest-Supported Dumbbell Row",
+      "Seated Cable Row",
+      "T-Bar Row"
+    ]
+  },
+  {
+    "name": "Conventional Deadlift",
+    "category": "Back",
+    "primaryMuscles": [
+      "Erector Spinae",
+      "Gluteus Maximus",
+      "Hamstrings"
+    ],
+    "secondaryMuscles": [
+      "Quadriceps",
+      "Latissimus Dorsi",
+      "Trapezius",
+      "Forearms"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Hip Hinge",
+    "difficulty": "Advanced",
+    "instructions": "Stand with bar over mid-foot, hip-width stance. Hinge hips back, grip bar outside shins, pull chest tall, brace core, and drive through floor to stand upright.",
+    "techniqueCues": [
+      "Keep bar in contact with legs",
+      "Lock out hips and knees together",
+      "Do not hyperextend lumbar spine at top"
+    ],
+    "safetyNotes": "Brace intra-abdominal pressure (Valsalva). Never round lower spine under heavy loads.",
+    "contraindications": [
+      "Acute Lumbar Disc Herniation",
+      "Severe Sciatica"
+    ],
+    "alternatives": [
+      "Romanian Deadlift",
+      "Trap Bar Deadlift",
+      "Back Extension"
+    ]
+  },
+  {
+    "name": "Barbell Overhead Press",
+    "category": "Shoulders",
+    "primaryMuscles": [
+      "Anterior Deltoids",
+      "Lateral Deltoids"
+    ],
+    "secondaryMuscles": [
+      "Triceps Brachii",
+      "Upper Trapezius",
+      "Core"
+    ],
+    "equipment": "Barbell",
+    "movementPattern": "Vertical Push",
+    "difficulty": "Intermediate",
+    "instructions": "Stand tall with barbell on front deltoids. Brace glutes and abs, press bar vertically overhead clearing chin, lock out directly over mid-foot.",
+    "techniqueCues": [
+      "Squeeze glutes and brace core",
+      "Move head slightly back to let bar clear chin",
+      "Shrug up slightly at lockout"
+    ],
+    "safetyNotes": "Avoid excessive lumbar hyperextension by keeping glutes squeezed throughout.",
+    "contraindications": [
+      "Shoulder Impingement",
+      "Rotator Cuff Tear"
+    ],
+    "alternatives": [
+      "Seated Dumbbell Shoulder Press",
+      "Machine Shoulder Press",
+      "Arnold Press"
+    ]
+  },
+  {
+    "name": "Knee Raise",
+    "category": "Core",
+    "primaryMuscles": [
+      "Rectus Abdominis",
+      "Iliopsoas"
+    ],
+    "secondaryMuscles": [
+      "Obliques",
+      "Forearms"
+    ],
+    "equipment": "Bodyweight",
+    "movementPattern": "Carries / Core",
+    "difficulty": "Beginner",
+    "instructions": "Hang from pull-up bar or support on captain chair. Curl pelvis up and raise knees towards chest with controlled tempo, lower slowly.",
+    "techniqueCues": [
+      "Posterior pelvic tilt at top",
+      "Avoid swinging or momentum",
+      "Slow 2-second eccentric phase"
+    ],
+    "safetyNotes": "Keep shoulders active and packed while hanging.",
+    "contraindications": [],
+    "alternatives": [
+      "Hanging Leg Raise",
+      "Cable Crunch",
+      "Decline Crunch"
+    ]
   }
 ]

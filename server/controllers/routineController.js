@@ -127,12 +127,17 @@ exports.getRoutines = async (req, res, next) => {
     // Ensure system templates exist
     await exports.seedTemplatesIfEmpty();
 
-    const query = { $or: [{ isTemplate: true }] };
+    const templates = await Routine.find({ isTemplate: true }).lean();
+    let userRoutines = [];
     if (userId) {
-      query.$or.push({ userId });
+      userRoutines = await Routine.find({ userId, isTemplate: false }).sort({ createdAt: -1 }).lean();
     }
 
-    const routines = await Routine.find(query).sort({ isTemplate: -1, createdAt: -1 });
+    // If user has a personal copy of a template, filter out the redundant template to avoid duplicate UI cards
+    const userRoutineNames = new Set(userRoutines.map(r => r.name.toLowerCase()));
+    const visibleTemplates = templates.filter(t => !userRoutineNames.has(t.name.toLowerCase()));
+
+    const routines = [...userRoutines, ...visibleTemplates];
 
     res.status(200).json({
       success: true,
@@ -333,7 +338,7 @@ exports.duplicateRoutine = async (req, res, next) => {
 };
 
 /**
- * @desc    Activate a routine as current workout program
+ * @desc    Activate a routine as current workout program (Idempotent & Deduplicated)
  * @route   POST /api/routines/:id/activate
  * @access  Public / Protected
  */
@@ -349,24 +354,39 @@ exports.activateRoutine = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Routine not found' });
     }
 
-    // Deactivate all existing routines for user
+    // Deactivate ALL existing routines for this user
     await Routine.updateMany({ userId }, { isActive: false });
 
     let activeRoutineId = routine._id;
 
-    // If user activated a system template, duplicate it as their personal active routine
     if (routine.isTemplate) {
-      const personalRoutine = await Routine.create({
+      // Check if user already has an existing personal copy of this template
+      let existingPersonal = await Routine.findOne({
         userId,
         name: routine.name,
-        description: routine.description,
-        splitType: routine.splitType,
-        daysPerWeek: routine.daysPerWeek,
-        days: routine.days,
-        isTemplate: false,
-        isActive: true
+        isTemplate: false
       });
-      activeRoutineId = personalRoutine._id;
+
+      if (existingPersonal) {
+        existingPersonal.isActive = true;
+        existingPersonal.days = routine.days;
+        existingPersonal.daysPerWeek = routine.daysPerWeek;
+        existingPersonal.splitType = routine.splitType;
+        await existingPersonal.save();
+        activeRoutineId = existingPersonal._id;
+      } else {
+        const personalRoutine = await Routine.create({
+          userId,
+          name: routine.name,
+          description: routine.description,
+          splitType: routine.splitType,
+          daysPerWeek: routine.daysPerWeek,
+          days: routine.days,
+          isTemplate: false,
+          isActive: true
+        });
+        activeRoutineId = personalRoutine._id;
+      }
     } else {
       routine.isActive = true;
       await routine.save();
@@ -375,32 +395,57 @@ exports.activateRoutine = async (req, res, next) => {
     // Synchronize with User activeRoutineId
     await User.findByIdAndUpdate(userId, { activeRoutineId });
 
-    // Also update WorkoutProgram active state so legacy views work synchronously
+    // Synchronize WorkoutProgram: deactivate existing active programs, update/reuse existing program or create one
     await WorkoutProgram.updateMany({ userId }, { isActive: false });
-    await WorkoutProgram.create({
-      userId,
-      name: routine.name,
-      goal: 'Routine Active',
-      daysPerWeek: routine.daysPerWeek,
-      source: 'Manual',
-      isActive: true,
-      days: (routine.days || []).map(d => ({
-        dayNumber: d.dayNumber,
-        name: d.name,
-        targetMuscleGroups: d.targetMuscleGroups || [],
-        exercises: (d.exercises || []).map(e => ({
-          name: e.exerciseName || e.name || 'Exercise',
+
+    const programDays = (routine.days || []).map(d => ({
+      dayNumber: d.dayNumber,
+      name: d.name,
+      targetMuscleGroups: d.targetMuscleGroups || [],
+      exercises: (d.exercises || [])
+        .filter(e => e.exerciseName || e.name) // Skip exercises with no name
+        .map(e => ({
+          name: e.exerciseName || e.name,
           sets: e.sets || 3,
           targetReps: e.targetReps || '8-12',
           restSeconds: e.restSeconds || 90,
           notes: e.notes || ''
         }))
-      }))
+    }));
+
+    let existingProgram = await WorkoutProgram.findOne({
+      userId,
+      $or: [
+        { routineId: activeRoutineId },
+        { name: routine.name }
+      ]
     });
+
+    if (existingProgram) {
+      existingProgram.name = routine.name;
+      existingProgram.goal = 'Routine Active';
+      existingProgram.daysPerWeek = routine.daysPerWeek;
+      existingProgram.source = routine.isTemplate ? 'Template' : 'Manual';
+      existingProgram.routineId = activeRoutineId;
+      existingProgram.days = programDays;
+      existingProgram.isActive = true;
+      await existingProgram.save();
+    } else {
+      await WorkoutProgram.create({
+        userId,
+        name: routine.name,
+        goal: 'Routine Active',
+        daysPerWeek: routine.daysPerWeek,
+        source: routine.isTemplate ? 'Template' : 'Manual',
+        routineId: activeRoutineId,
+        isActive: true,
+        days: programDays
+      });
+    }
 
     res.status(200).json({
       success: true,
-      message: `Activated routine: "${routine.name}" as your active training split`,
+      message: `"${routine.name}" is now your active training split.`,
       activeRoutineId
     });
   } catch (err) {

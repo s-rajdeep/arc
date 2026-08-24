@@ -1,17 +1,25 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'arc_super_secure_jwt_secret_dev_key_2026';
+function getJwtSecret() {
+  if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
+    throw new Error('FATAL SECURITY ERROR: JWT_SECRET environment variable must be set in production mode.');
+  }
+  return process.env.JWT_SECRET || 'arc_super_secure_jwt_secret_dev_key_2026';
+}
+
 const JWT_EXPIRE = process.env.JWT_EXPIRE || '30d';
 
 /**
  * Generate signed JWT token
  */
 exports.generateToken = (userId) => {
-  return jwt.sign({ id: userId }, JWT_SECRET, {
+  const secret = getJwtSecret();
+  return jwt.sign({ id: userId }, secret, {
     expiresIn: JWT_EXPIRE
   });
 };
+
 
 /**
  * Protect routes — verifies Bearer JWT token
@@ -31,7 +39,8 @@ exports.protect = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const secret = getJwtSecret();
+    const decoded = jwt.verify(token, secret);
     const user = await User.findById(decoded.id);
 
     if (!user) {
@@ -63,7 +72,8 @@ exports.optionalAuth = async (req, res, next) => {
 
   if (token) {
     try {
-      const decoded = jwt.verify(token, JWT_SECRET);
+      const secret = getJwtSecret();
+      const decoded = jwt.verify(token, secret);
       req.user = await User.findById(decoded.id);
     } catch (err) {
       // Ignore token parse errors in optional auth mode

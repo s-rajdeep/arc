@@ -1,38 +1,66 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getAuthToken } from '../services/api';
 import './Home.css';
 
 const Home = () => {
   const navigate = useNavigate();
 
-  return (
-    <div className="home-container">
-      <section className="hero-section">
-        <h1 className="hero-title">Arc</h1>
-        <p className="hero-tagline">Your AI-powered fitness and nutrition coach</p>
-        <button className="cta-button" onClick={() => navigate('/dashboard')}>
-          Get Started
-        </button>
-      </section>
+  useEffect(() => {
+    // If user is already authenticated, go straight to dashboard
+    if (getAuthToken() && localStorage.getItem('arc_user_id')) {
+      navigate('/dashboard', { replace: true });
+    }
+  }, [navigate]);
 
-      <section className="features-section">
-        <div className="feature-card">
-          <h3>AI Coach</h3>
-          <p>Personalized insights and guidance to push you further.</p>
-        </div>
-        <div className="feature-card">
-          <h3>Smart Workouts</h3>
-          <p>Adaptive routines that evolve with your progress.</p>
-        </div>
-        <div className="feature-card">
-          <h3>Nutrition Tracking</h3>
-          <p>Seamless logging and macro optimization.</p>
-        </div>
-        <div className="feature-card">
-          <h3>Progress Analytics</h3>
-          <p>Visualize your journey with detailed metrics.</p>
-        </div>
-      </section>
+  return (
+    <div className="landing-page">
+      <div className="landing-container">
+        <header className="landing-hero">
+          <div className="landing-brand-tag">ARC FITNESS</div>
+          <h1 className="landing-headline">
+            Train smarter.<br />
+            Track everything.<br />
+            <span className="landing-accent-text">Adapt as you progress.</span>
+          </h1>
+          <p className="landing-subtext">
+            Individualized training programs, progressive overload tracking, and nutrition targets designed to help you build strength consistently.
+          </p>
+
+          <div className="landing-cta-group">
+            <button
+              className="btn btn-primary btn-landing"
+              onClick={() => navigate('/auth?mode=signup')}
+            >
+              Create Account
+            </button>
+            <button
+              className="btn btn-secondary btn-landing"
+              onClick={() => navigate('/auth')}
+            >
+              Log In
+            </button>
+          </div>
+        </header>
+
+        <section className="landing-pillars">
+          <div className="pillar-item">
+            <span className="pillar-index">01</span>
+            <h3>Structured Splits</h3>
+            <p>Full body, upper/lower, and push-pull-legs routines built around your frequency and equipment.</p>
+          </div>
+          <div className="pillar-item">
+            <span className="pillar-index">02</span>
+            <h3>Performance Tracking</h3>
+            <p>Live workout logger with automated set logging, personal records, and volume tracking.</p>
+          </div>
+          <div className="pillar-item">
+            <span className="pillar-index">03</span>
+            <h3>Evidence Nutrition</h3>
+            <p>Macronutrient calculations, daily meal logs, and cafeteria food optimization.</p>
+          </div>
+        </section>
+      </div>
     </div>
   );
 };

@@ -1,20 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { getProgressSummary, logWeightEntry, getUserById } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import './Progress.css';
 
 /**
- * Progress Page — Day 6 Polished Analytics & History
- * 
- * Displays:
- * 1. Body weight metrics (current, previous, delta) & weight check-in modal.
- * 2. Weekly workout consistency meter & total sessions completed.
- * 3. Recent exercise performance logs (actual weight × reps).
- * 4. Recent completed workout sessions list.
+ * Progress Page — Analytics & History
  */
-
 const Progress = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const [user, setUser] = useState(null);
   const [progressData, setProgressData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -63,35 +58,33 @@ const Progress = () => {
 
     const parsedWeight = parseFloat(newWeight);
     if (isNaN(parsedWeight) || parsedWeight < 20 || parsedWeight > 500) {
-      setError('Please enter a realistic weight value between 20 kg and 500 kg.');
+      toast.error('Please enter a realistic weight value between 20 kg and 500 kg.');
       return;
     }
 
     setSavingWeight(true);
     setError('');
-    setSuccessMessage('');
 
     try {
       await logWeightEntry(user._id, parsedWeight, new Date(), weightNotes);
-      setSuccessMessage(`Logged new body weight: ${parsedWeight} kg`);
+      toast.success(`Logged new body weight: ${parsedWeight} kg`);
       setShowWeightModal(false);
       setWeightNotes('');
       await loadProgress();
     } catch (err) {
       console.error('Error logging weight:', err);
-      setError(err.message || 'Failed to record weight entry.');
+      toast.error(err.message || 'Failed to record weight entry.');
     } finally {
       setSavingWeight(false);
-      setTimeout(() => setSuccessMessage(''), 4000);
     }
   };
 
   if (loading) {
     return (
-      <div className="progress-container">
-        <div className="progress-loading">
-          <div className="spinner-mini" style={{ width: '28px', height: '28px', margin: '0 auto 1rem' }}></div>
-          <p>Loading your progress history...</p>
+      <div className="progress-container container">
+        <div className="loading-container">
+          <div className="spinner"></div>
+          <p>Loading progress data...</p>
         </div>
       </div>
     );
@@ -99,13 +92,12 @@ const Progress = () => {
 
   if (!user) {
     return (
-      <div className="progress-container">
-        <div className="no-profile-card">
-          <div className="empty-icon">📈</div>
+      <div className="progress-container container">
+        <div className="empty-section-card">
           <h2>Create Profile to Track Progress</h2>
           <p>Set up your profile and log workouts to view consistency, strength progression, and weight metrics.</p>
-          <button className="primary-btn" onClick={() => navigate('/profile')}>
-            Set Up Fitness Profile →
+          <button className="btn btn-primary" onClick={() => navigate('/profile')}>
+            Set Up Fitness Profile
           </button>
         </div>
       </div>
@@ -123,24 +115,24 @@ const Progress = () => {
   const consistencyRate = Math.min(100, Math.round((stats.workoutsThisWeek / (stats.targetDaysPerWeek || 3)) * 100));
 
   return (
-    <div className="progress-container">
+    <div className="progress-container container">
       <div className="progress-header">
         <div>
-          <h1>Progress & Performance</h1>
+          <h1>Progress</h1>
           <p className="progress-subtitle">
-            Track body metrics, training consistency, and progressive overload history.
+            Training consistency, body weight trajectory, and logged workout history.
           </p>
         </div>
 
         <div className="header-actions">
           <button
-            className="log-weight-btn"
+            className="btn btn-secondary btn-sm"
             onClick={() => setShowWeightModal(true)}
           >
             + Log Body Weight
           </button>
-          <Link to="/workout" className="start-session-link">
-            ▶ Train Now
+          <Link to="/workout" className="btn btn-primary btn-sm">
+            Train Now
           </Link>
         </div>
       </div>
@@ -154,7 +146,6 @@ const Progress = () => {
         <div className="metric-card">
           <div className="metric-header">
             <span className="metric-title">Body Weight</span>
-            <span className="metric-icon">⚖️</span>
           </div>
           <div className="metric-main">
             <span className="metric-value">{weight.current ? `${weight.current} kg` : '—'}</span>
@@ -165,7 +156,7 @@ const Progress = () => {
             )}
           </div>
           <div className="metric-footer">
-            <span className="footer-label">Total entries: {weight.history ? weight.history.length : 0}</span>
+            <span className="footer-label">{weight.history ? weight.history.length : 0} entries</span>
             <button className="quick-action-link" onClick={() => setShowWeightModal(true)}>
               + Check In
             </button>
@@ -176,19 +167,18 @@ const Progress = () => {
         <div className="metric-card">
           <div className="metric-header">
             <span className="metric-title">Consistency This Week</span>
-            <span className="metric-icon">📅</span>
           </div>
           <div className="metric-main">
             <span className="metric-value">{stats.workoutsThisWeek} / {stats.targetDaysPerWeek || 3}</span>
             <span className="metric-delta neutral">
-              {stats.workoutsThisWeek >= (stats.targetDaysPerWeek || 3) ? '🎯 Weekly target met!' : `${(stats.targetDaysPerWeek || 3) - stats.workoutsThisWeek} more to hit goal`}
+              {stats.workoutsThisWeek >= (stats.targetDaysPerWeek || 3) ? 'Weekly target met' : `${(stats.targetDaysPerWeek || 3) - stats.workoutsThisWeek} more to target`}
             </span>
           </div>
           <div className="progress-bar-wrapper">
             <div className="progress-bar-fill" style={{ width: `${consistencyRate}%` }}></div>
           </div>
           <div className="metric-footer">
-            <span className="footer-label">Target: {stats.targetDaysPerWeek || 3} days/wk</span>
+            <span className="footer-label">Target: {stats.targetDaysPerWeek || 3} days/week</span>
             <span className="footer-label">{consistencyRate}% Completed</span>
           </div>
         </div>
@@ -197,7 +187,6 @@ const Progress = () => {
         <div className="metric-card">
           <div className="metric-header">
             <span className="metric-title">Total Workouts Completed</span>
-            <span className="metric-icon">🏆</span>
           </div>
           <div className="metric-main">
             <span className="metric-value">{stats.totalWorkouts}</span>
@@ -207,7 +196,7 @@ const Progress = () => {
           </div>
           <div className="metric-footer">
             <span className="footer-label">
-              Last workout: {stats.lastWorkoutDate ? new Date(stats.lastWorkoutDate).toLocaleDateString() : 'None yet'}
+              Last: {stats.lastWorkoutDate ? new Date(stats.lastWorkoutDate).toLocaleDateString() : 'None yet'}
             </span>
             <Link to="/workout" className="quick-action-link">
               Train Now →
@@ -221,15 +210,14 @@ const Progress = () => {
         {/* Left Column: Recent Exercise Performance */}
         <div className="progress-section">
           <div className="section-title-row">
-            <h2>Recent Exercise Performance</h2>
-            <span className="section-badge">Actual Logged Sets</span>
+            <h2>Recent Performance</h2>
+            <span className="section-badge">Logged Sets</span>
           </div>
 
           {recentExercises.length === 0 ? (
             <div className="empty-section-card">
-              <span className="empty-icon-sm">🏋️</span>
               <p>No exercise sets logged yet. Complete a workout session to track your progressive overload.</p>
-              <Link to="/workout" className="primary-btn sm">
+              <Link to="/workout" className="btn btn-primary btn-sm">
                 Start a Workout
               </Link>
             </div>
@@ -240,7 +228,7 @@ const Progress = () => {
                   <div className="ex-perf-header">
                     <div>
                       <h4>{ex.exerciseName}</h4>
-                      <span className="session-tag">{ex.workoutDayName} • {new Date(ex.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+                      <span className="session-tag">{ex.workoutDayName} • {new Date(ex.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                     </div>
                   </div>
 
@@ -308,9 +296,9 @@ const Progress = () => {
                       <span className="mini-session-date">{new Date(s.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                     </div>
                     <div className="mini-session-meta">
-                      <span>⏱ {s.durationMinutes || 45} mins</span>
+                      <span>{s.durationMinutes || 45} mins</span>
                       <span>•</span>
-                      <span>{s.exerciseCount} exercises logged</span>
+                      <span>{s.exerciseCount} exercises</span>
                     </div>
                   </div>
                 ))}
@@ -341,7 +329,7 @@ const Progress = () => {
                   placeholder="e.g. 75.5"
                   value={newWeight}
                   onChange={(e) => setNewWeight(e.target.value)}
-                  className="modal-input"
+                  className="input-field"
                   autoFocus
                 />
               </div>
@@ -350,24 +338,24 @@ const Progress = () => {
                 <label>Notes (optional)</label>
                 <input
                   type="text"
-                  placeholder="e.g. Morning fasted weight"
+                  placeholder="e.g. Morning fasted"
                   value={weightNotes}
                   onChange={(e) => setWeightNotes(e.target.value)}
-                  className="modal-input"
+                  className="input-field"
                 />
               </div>
 
               <div className="modal-actions">
                 <button
                   type="button"
-                  className="cancel-btn"
+                  className="btn btn-secondary"
                   onClick={() => setShowWeightModal(false)}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="primary-btn"
+                  className="btn btn-primary"
                   disabled={savingWeight}
                 >
                   {savingWeight ? 'Saving...' : 'Save Weight'}
@@ -382,4 +370,3 @@ const Progress = () => {
 };
 
 export default Progress;
-

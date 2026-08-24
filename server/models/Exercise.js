@@ -24,7 +24,7 @@ const exerciseSchema = new mongoose.Schema({
   },
   equipment: {
     type: String,
-    enum: ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Kettlebell', 'Band', 'Other'],
+    enum: ['Barbell', 'Dumbbell', 'Cable', 'Machine', 'Bodyweight', 'Kettlebell', 'Band', 'EZ-Bar', 'Other'],
     required: true,
     index: true
   },

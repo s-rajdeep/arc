@@ -1,24 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getUserById, createUser, updateUser } from '../services/api';
+import { getUserById, createUser, updateUser, updateHealthConstraints } from '../services/api';
+import { useToast } from '../context/ToastContext';
 import './Profile.css';
-
-/**
- * Profile Page — Day 6 Polished Profile System
- *
- * Provides a streamlined, accessible form for creating and updating the user's
- * fitness, physical, and nutritional profile.
- */
 
 const GOALS = ['Muscle Gain', 'Fat Loss', 'Maintenance', 'Strength', 'General Fitness'];
 const EXPERIENCE_LEVELS = ['Beginner', 'Intermediate', 'Advanced'];
 const EQUIPMENT_OPTIONS = ['Full Gym', 'Dumbbells Only', 'Barbells & Plates', 'Bodyweight', 'Resistance Bands', 'Home Gym', 'Cables & Machines'];
 const DIET_OPTIONS = ['No Preference', 'Vegetarian', 'Vegan', 'Keto', 'Paleo', 'Mediterranean', 'High Protein'];
+const COMMON_INJURIES = ['Lower Back', 'Shoulder', 'Knee', 'Wrist', 'Neck', 'Elbow', 'Ankle'];
 
 const Profile = () => {
   const navigate = useNavigate();
+  const toast = useToast();
 
-  // Form state
   const [form, setForm] = useState({
     name: '',
     age: '',
@@ -29,14 +24,15 @@ const Profile = () => {
     daysPerWeek: 4,
     equipment: ['Full Gym'],
     diet: 'No Preference',
-    dietaryRestrictions: ''
+    dietaryRestrictions: '',
+    injuries: [],
+    medicalConditions: '',
+    doctorClearance: true
   });
 
-  // UI state
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState({ text: '', type: '' });
   const [isExistingUser, setIsExistingUser] = useState(false);
 
   useEffect(() => {
@@ -53,6 +49,8 @@ const Profile = () => {
 
     try {
       const user = await getUserById(userId);
+      const injuriesList = user.healthConstraints?.injuries?.map(i => i.bodyPart) || [];
+
       setForm({
         name: user.name || '',
         age: user.age !== undefined && user.age !== null ? user.age : '',
@@ -63,12 +61,14 @@ const Profile = () => {
         daysPerWeek: user.daysPerWeek || 4,
         equipment: Array.isArray(user.equipment) && user.equipment.length > 0 ? user.equipment : ['Full Gym'],
         diet: user.diet || 'No Preference',
-        dietaryRestrictions: user.dietaryRestrictions || ''
+        dietaryRestrictions: user.dietaryRestrictions || '',
+        injuries: injuriesList,
+        medicalConditions: user.healthConstraints?.medicalConditions?.join(', ') || '',
+        doctorClearance: user.healthConstraints?.doctorClearance !== false
       });
       setIsExistingUser(true);
     } catch (err) {
-      console.warn('Stored user profile not found, clearing stale ID:', err.message);
-      localStorage.removeItem('arc_user_id');
+      console.warn('Stored user profile not found:', err.message);
       setIsExistingUser(false);
     } finally {
       setLoading(false);
@@ -94,7 +94,17 @@ const Profile = () => {
       const equipment = exists
         ? prev.equipment.filter(e => e !== item)
         : [...prev.equipment, item];
-      return { ...prev, equipment };
+      return { ...prev, equipment: equipment.length > 0 ? equipment : ['Bodyweight'] };
+    });
+  };
+
+  const handleInjuryToggle = (part) => {
+    setForm(prev => {
+      const exists = prev.injuries.includes(part);
+      const injuries = exists
+        ? prev.injuries.filter(p => p !== part)
+        : [...prev.injuries, part];
+      return { ...prev, injuries };
     });
   };
 
@@ -139,16 +149,25 @@ const Profile = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage({ text: '', type: '' });
 
     if (!validate()) {
-      setMessage({ text: 'Please correct the highlighted errors before saving.', type: 'error' });
+      toast.error('Please correct the highlighted errors before saving.');
       return;
     }
 
     setSaving(true);
 
     try {
+      const medicalList = form.medicalConditions
+        ? form.medicalConditions.split(',').map(s => s.trim()).filter(Boolean)
+        : [];
+
+      const healthConstraints = {
+        injuries: form.injuries.map(part => ({ bodyPart: part, description: `${part} safety constraint` })),
+        medicalConditions: medicalList,
+        doctorClearance: form.doctorClearance
+      };
+
       const data = {
         name: form.name.trim(),
         age: form.age ? Number(form.age) : undefined,
@@ -157,114 +176,65 @@ const Profile = () => {
         goal: form.goal,
         experience: form.experience,
         daysPerWeek: Number(form.daysPerWeek),
-        equipment: form.equipment.length > 0 ? form.equipment : ['Standard Gym'],
+        equipment: form.equipment.length > 0 ? form.equipment : ['Full Gym'],
         diet: form.diet,
         dietaryRestrictions: form.dietaryRestrictions ? form.dietaryRestrictions.trim() : '',
-        healthConstraints: form.healthNotes ? {
-          injuries: [{ bodyPart: form.healthNotes, description: form.healthNotes }]
-        } : undefined
+        healthConstraints
       };
 
       const userId = localStorage.getItem('arc_user_id');
 
       if (isExistingUser && userId) {
         await updateUser(userId, data);
-        setMessage({ text: 'Profile updated successfully!', type: 'success' });
+        toast.success('Profile updated successfully.');
       } else {
         const newUser = await createUser(data);
         localStorage.setItem('arc_user_id', newUser._id);
         setIsExistingUser(true);
-        setMessage({ text: 'Profile created successfully! Head to the dashboard to start.', type: 'success' });
+        toast.success('Profile created successfully.');
       }
     } catch (err) {
       console.error('Save profile error:', err);
-      setMessage({
-        text: err.message || 'Failed to save profile. Please check your connection.',
-        type: 'error'
-      });
+      toast.error(err.message || 'Failed to save profile.');
     } finally {
       setSaving(false);
-      setTimeout(() => {
-        setMessage(prev => (prev.type === 'success' ? { text: '', type: '' } : prev));
-      }, 4000);
-    }
-  };
-
-
-  const handleResetUser = () => {
-    if (window.confirm('Reset demo profile session? This will allow you to create a fresh user profile.')) {
-      localStorage.removeItem('arc_user_id');
-      setIsExistingUser(false);
-      setForm({
-        name: '',
-        age: '',
-        height: '',
-        weight: '',
-        goal: 'Muscle Gain',
-        experience: 'Beginner',
-        daysPerWeek: 4,
-        equipment: ['Full Gym'],
-        diet: 'No Preference',
-        dietaryRestrictions: ''
-      });
-      setMessage({ text: 'Session reset. Ready to create a new profile.', type: 'success' });
     }
   };
 
   if (loading) {
     return (
-      <div className="profile-container">
-        <div className="profile-loading-skeleton">
-          <div className="skeleton-line lg"></div>
-          <div className="skeleton-box"></div>
-          <div className="skeleton-box"></div>
+      <div className="profile-container container">
+        <div className="loading-container">
+          <div className="spinner"></div>
+          <p>Loading profile...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="profile-container">
+    <div className="profile-container container">
       {/* Header */}
       <div className="profile-header-card">
         <div className="profile-header-left">
           <div className="profile-avatar-large">
-            {form.name ? form.name.charAt(0).toUpperCase() : '👤'}
+            {form.name ? form.name.charAt(0).toUpperCase() : 'A'}
           </div>
           <div>
-            <h1>{isExistingUser ? 'Your Fitness Profile' : 'Create Your Arc Profile'}</h1>
+            <h1>{isExistingUser ? 'Athlete Profile' : 'Create Profile'}</h1>
             <p className="profile-subtitle">
-              {isExistingUser
-                ? 'Your stats personalize workout volume, RAG knowledge retrieval, and AI coaching.'
-                : 'Set up your physical metrics and goals to unlock tailored workout and nutrition AI.'}
+              Your physical metrics, training goals, and health constraints.
             </p>
           </div>
         </div>
-
-        {isExistingUser && (
-          <button type="button" className="reset-session-btn" onClick={handleResetUser}>
-            Switch User
-          </button>
-        )}
       </div>
-
-      {/* Status / Alert Message */}
-      {message.text && (
-        <div className={`profile-banner ${message.type}`}>
-          <span className="banner-icon">{message.type === 'success' ? '✓' : '⚠️'}</span>
-          <span>{message.text}</span>
-        </div>
-      )}
 
       <form className="profile-form-grid" onSubmit={handleSubmit} noValidate>
         {/* Section 1: Basic Physical Metrics */}
         <section className="profile-card-section">
           <div className="section-head">
-            <span className="section-icon">📐</span>
-            <div>
-              <h2>Physical Metrics</h2>
-              <p>Used to calculate caloric targets, strength benchmarks, and volume.</p>
-            </div>
+            <h2>Physical Metrics</h2>
+            <p>Used to calculate caloric targets, progressive overload benchmarks, and training volume.</p>
           </div>
 
           <div className="form-group">
@@ -276,7 +246,7 @@ const Profile = () => {
               required
               value={form.name}
               onChange={handleChange}
-              placeholder="e.g. Alex Mercer"
+              placeholder="e.g. Jane Smith"
               className={errors.name ? 'input-field error' : 'input-field'}
             />
             {errors.name && <span className="field-error-msg">{errors.name}</span>}
@@ -322,7 +292,7 @@ const Profile = () => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="weight">Weight</label>
+              <label htmlFor="weight">Current Weight</label>
               <div className="input-with-unit">
                 <input
                   id="weight"
@@ -333,7 +303,7 @@ const Profile = () => {
                   max="500"
                   value={form.weight}
                   onChange={handleChange}
-                  placeholder="75.0"
+                  placeholder="76.5"
                   className={errors.weight ? 'input-field error' : 'input-field'}
                 />
                 <span className="unit-label">kg</span>
@@ -343,152 +313,181 @@ const Profile = () => {
           </div>
         </section>
 
-        {/* Section 2: Goals & Training Split */}
+        {/* Section 2: Training Goals & Experience */}
         <section className="profile-card-section">
           <div className="section-head">
-            <span className="section-icon">🎯</span>
-            <div>
-              <h2>Training & Goals</h2>
-              <p>Shapes your AI workout split, progressive overload cues, and exercise selection.</p>
-            </div>
-          </div>
-
-          <div className="form-row-pair">
-            <div className="form-group">
-              <label htmlFor="goal">Primary Fitness Goal</label>
-              <select id="goal" name="goal" value={form.goal} onChange={handleChange} className="select-field">
-                {GOALS.map(g => <option key={g} value={g}>{g}</option>)}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="experience">Experience Level</label>
-              <select id="experience" name="experience" value={form.experience} onChange={handleChange} className="select-field">
-                {EXPERIENCE_LEVELS.map(e => <option key={e} value={e}>{e}</option>)}
-              </select>
-            </div>
+            <h2>Training Objectives</h2>
+            <p>Determines rep schemes, periodization style, and recovery guidelines.</p>
           </div>
 
           <div className="form-group">
-            <label htmlFor="daysPerWeek">Training Frequency</label>
-            <div className="days-selector-bar">
-              {[2, 3, 4, 5, 6].map(days => (
+            <label>Primary Goal</label>
+            <div className="goal-options-grid">
+              {GOALS.map((g) => (
                 <button
+                  key={g}
                   type="button"
-                  key={days}
-                  className={`day-pick-btn ${Number(form.daysPerWeek) === days ? 'active' : ''}`}
-                  onClick={() => setForm(prev => ({ ...prev, daysPerWeek: days }))}
+                  className={`option-btn ${form.goal === g ? 'active' : ''}`}
+                  onClick={() => setForm(prev => ({ ...prev, goal: g }))}
                 >
-                  {days} Days / Week
+                  {g}
                 </button>
               ))}
             </div>
-            {errors.daysPerWeek && <span className="field-error-msg">{errors.daysPerWeek}</span>}
           </div>
 
           <div className="form-group">
-            <label>Available Equipment</label>
+            <label>Experience Level</label>
+            <div className="goal-options-grid three-col">
+              {EXPERIENCE_LEVELS.map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  className={`option-btn ${form.experience === lvl ? 'active' : ''}`}
+                  onClick={() => setForm(prev => ({ ...prev, experience: lvl }))}
+                >
+                  {lvl}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="daysPerWeek">Training Frequency: {form.daysPerWeek} days/week</label>
+            <input
+              id="daysPerWeek"
+              name="daysPerWeek"
+              type="range"
+              min="1"
+              max="7"
+              value={form.daysPerWeek}
+              onChange={handleChange}
+              className="range-slider"
+            />
+            <div className="slider-ticks">
+              <span>1d</span>
+              <span>2d</span>
+              <span>3d</span>
+              <span>4d</span>
+              <span>5d</span>
+              <span>6d</span>
+              <span>7d</span>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 3: Available Equipment */}
+        <section className="profile-card-section">
+          <div className="section-head">
+            <h2>Available Equipment</h2>
+            <p>Select all training equipment accessible to you.</p>
+          </div>
+
+          <div className="equipment-chips-grid">
+            {EQUIPMENT_OPTIONS.map((item) => {
+              const isSelected = form.equipment.includes(item);
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  className={`equipment-chip ${isSelected ? 'selected' : ''}`}
+                  onClick={() => handleEquipmentToggle(item)}
+                >
+                  <span className="chip-check">{isSelected ? '✓' : '+'}</span>
+                  <span>{item}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Section 4: Nutrition & Diet */}
+        <section className="profile-card-section">
+          <div className="section-head">
+            <h2>Dietary Strategy</h2>
+            <p>Shapes meal advice, mess assistant choices, and macronutrient targets.</p>
+          </div>
+
+          <div className="form-group">
+            <label>Dietary Preference</label>
+            <div className="diet-options-grid">
+              {DIET_OPTIONS.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  className={`option-btn ${form.diet === d ? 'active' : ''}`}
+                  onClick={() => setForm(prev => ({ ...prev, diet: d }))}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="dietaryRestrictions">Dietary Restrictions & Allergies</label>
+            <input
+              id="dietaryRestrictions"
+              name="dietaryRestrictions"
+              type="text"
+              value={form.dietaryRestrictions}
+              onChange={handleChange}
+              placeholder="e.g. Lactose intolerant, peanut allergy, gluten sensitive"
+              className="input-field"
+            />
+          </div>
+        </section>
+
+        {/* Section 5: Health & Safety Constraints */}
+        <section className="profile-card-section full-width">
+          <div className="section-head">
+            <h2>Health & Safety Constraints</h2>
+            <p>Exercises loading marked areas are automatically avoided or substituted.</p>
+          </div>
+
+          <div className="form-group">
+            <label>Active Joint & Muscle Sensitivities</label>
             <div className="equipment-chips-grid">
-              {EQUIPMENT_OPTIONS.map(item => {
-                const selected = form.equipment.includes(item);
+              {COMMON_INJURIES.map((part) => {
+                const isSelected = form.injuries.includes(part);
                 return (
                   <button
+                    key={part}
                     type="button"
-                    key={item}
-                    className={`equipment-chip ${selected ? 'selected' : ''}`}
-                    onClick={() => handleEquipmentToggle(item)}
+                    className={`equipment-chip ${isSelected ? 'selected' : ''}`}
+                    onClick={() => handleInjuryToggle(part)}
                   >
-                    <span className="chip-check">{selected ? '✓' : '+'}</span>
-                    <span>{item}</span>
+                    <span className="chip-check">{isSelected ? '✓' : '+'}</span>
+                    <span>{part}</span>
                   </button>
                 );
               })}
             </div>
           </div>
-        </section>
-
-        {/* Section 3: Nutrition Preferences */}
-        <section className="profile-card-section">
-          <div className="section-head">
-            <span className="section-icon">🥗</span>
-            <div>
-              <h2>Nutrition & Diet</h2>
-              <p>Grounds Arc's dietary recommendations and macronutrient ratios.</p>
-            </div>
-          </div>
-
-          <div className="form-row-pair">
-            <div className="form-group">
-              <label htmlFor="diet">Dietary Pattern</label>
-              <select id="diet" name="diet" value={form.diet} onChange={handleChange} className="select-field">
-                {DIET_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="dietaryRestrictions">Restrictions / Allergies (optional)</label>
-              <input
-                id="dietaryRestrictions"
-                name="dietaryRestrictions"
-                type="text"
-                value={form.dietaryRestrictions}
-                onChange={handleChange}
-                placeholder="e.g. Gluten-free, Lactose intolerant"
-                className="input-field"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Section 4: Health & Safety Constraints (Feature 16) */}
-        <section className="profile-card-section health-safety-section">
-          <div className="section-head">
-            <span className="section-icon">🛡️</span>
-            <div>
-              <h2>Health & Safety Constraints</h2>
-              <p>Disclose physical limitations. Arc automatically substitutes contraindicated exercises to keep you safe.</p>
-            </div>
-          </div>
 
           <div className="form-group">
-            <label htmlFor="injuries">Injuries & Joint Limitations</label>
+            <label htmlFor="medicalConditions">Medical / Health Notes</label>
             <input
-              id="injuries"
+              id="medicalConditions"
+              name="medicalConditions"
               type="text"
+              value={form.medicalConditions}
+              onChange={handleChange}
+              placeholder="e.g. Lower back stiffness, Shoulder impingement"
               className="input-field"
-              placeholder="e.g. Lower back herniation L4-L5, Shoulder impingement, Patellar tendinitis"
-              value={form.healthNotes || ''}
-              onChange={(e) => setForm(prev => ({ ...prev, healthNotes: e.target.value }))}
             />
-            <span className="health-hint">
-              Arc's Safety Constraint Engine automatically flags and substitutes high-risk exercises (e.g. heavy axial squats or overhead pressing).
-            </span>
           </div>
         </section>
 
-
-        {/* Submit Actions */}
-        <div className="profile-actions-bar">
-          <button type="submit" className="save-profile-btn" disabled={saving}>
-            {saving ? (
-              <span className="btn-loading-flex">
-                <span className="spinner-mini"></span>
-                <span>Saving Profile...</span>
-              </span>
-            ) : (
-              <span>{isExistingUser ? '✓ Update Profile' : '⚡ Save & Continue'}</span>
-            )}
+        {/* Save Bar */}
+        <div className="profile-save-bar full-width">
+          <button
+            type="submit"
+            className="btn btn-primary btn-save"
+            disabled={saving}
+          >
+            {saving ? 'Saving...' : isExistingUser ? 'Save Profile' : 'Create Profile'}
           </button>
-
-          {isExistingUser && (
-            <button
-              type="button"
-              className="view-dashboard-btn"
-              onClick={() => navigate('/dashboard')}
-            >
-              Go to Dashboard →
-            </button>
-          )}
         </div>
       </form>
     </div>
@@ -496,4 +495,3 @@ const Profile = () => {
 };
 
 export default Profile;
-
