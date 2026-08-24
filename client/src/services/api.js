@@ -199,10 +199,22 @@ export const askAboutMyData = (userId, question) =>
 
 // ── Workouts & Programs ─────────────────────────────────
 
-export const generateWorkoutProgram = (userId) =>
+export const generateWorkoutProgram = (userId, options = {}) =>
   fetchApi('/workouts/generate', {
     method: 'POST',
-    body: JSON.stringify({ userId }),
+    body: JSON.stringify({ userId, ...options }),
+  });
+
+export const getWorkoutCandidates = (userId, seed = null) =>
+  fetchApi('/workouts/candidates', {
+    method: 'POST',
+    body: JSON.stringify({ userId, seed: seed || Date.now() }),
+  });
+
+export const selectWorkoutCandidate = (userId, program) =>
+  fetchApi('/workouts/select', {
+    method: 'POST',
+    body: JSON.stringify({ userId, program }),
   });
 
 export const getCurrentWorkout = (userId) =>

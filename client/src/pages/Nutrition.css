@@ -59,6 +59,51 @@
   color: var(--text-muted);
 }
 
+.date-navigator-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+  flex-wrap: wrap;
+}
+
+.date-nav-btn {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: var(--radius-xs);
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.date-nav-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+}
+
+.date-nav-btn.active-today {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  border-color: var(--text-primary);
+}
+
+.date-picker-input {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  border-radius: var(--radius-xs);
+  padding: 3px 6px;
+  font-size: 0.78rem;
+  font-family: inherit;
+  outline: none;
+}
+
 .macro-progress-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

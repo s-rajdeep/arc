@@ -79,6 +79,13 @@ const userSchema = new mongoose.Schema({
   },
   // Health & Safety Constraints (Feature 16)
   healthConstraints: {
+    lowerBack: { type: Boolean, default: false },
+    shoulder: { type: Boolean, default: false },
+    knee: { type: Boolean, default: false },
+    wrist: { type: Boolean, default: false },
+    neck: { type: Boolean, default: false },
+    elbow: { type: Boolean, default: false },
+    ankle: { type: Boolean, default: false },
     injuries: [{
       bodyPart: { type: String, required: true }, // e.g. "Lower Back", "Shoulder", "Knee"
       description: { type: String },
@@ -90,8 +97,11 @@ const userSchema = new mongoose.Schema({
       notes: { type: String },
       contraindications: [String]
     }],
+    medicalConditions: [String],
     movementLimitations: [String], // e.g. "Limited Shoulder Mobility", "Ankle Dorsiflexion restriction"
-    precautions: [String]
+    precautions: [String],
+    doctorClearance: { type: Boolean, default: true },
+    notes: { type: String, default: '' }
   },
   activeRoutineId: {
     type: mongoose.Schema.Types.ObjectId,

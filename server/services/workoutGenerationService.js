@@ -1,201 +1,341 @@
 const llmProvider = require('./providers/llmProvider');
 const User = require('../models/User');
 const WorkoutProgram = require('../models/WorkoutProgram');
+const Routine = require('../models/Routine');
 const retrievalService = require('./retrievalService');
+const { filterWorkoutCandidate } = require('./safetyConstraintEngine');
 
 /**
  * Workout Generation Service
  * 
- * Generates personalized, science-grounded workout programs by combining
- * the user's profile, training goals, equipment, and RAG knowledge retrieval.
- * Enforces structured JSON output and thorough schema validation before saving to MongoDB.
+ * Generates personalized, science-grounded workout programs with:
+ * 1. Realistic gym session ordering (Primary Compound -> Secondary Compound -> Secondary Movement -> Isolation -> Accessory/Core).
+ * 2. 3 Distinct Candidate Options (Balanced, Strength-Biased, Hypertrophy-Biased).
+ * 3. Genuine variation on regeneration.
+ * 4. Grounding in the exercise catalog & safety constraint engine.
  */
+
+// Movement pool libraries mapping movement slots to real catalog exercises
+const EXERCISE_POOLS = {
+  pushPrimaryBarbell: ['Barbell Bench Press', 'Incline Barbell Bench Press', 'Overhead Standing Barbell Press (OHP)'],
+  pushPrimaryDumbbell: ['Dumbbell Bench Press', 'Incline Dumbbell Press', 'Seated Dumbbell Shoulder Press'],
+  pushSecondary: ['Incline Dumbbell Press', 'Dumbbell Bench Press', 'Dips', 'Push Ups', 'Incline Barbell Bench Press'],
+  pushShoulder: ['Dumbbell Lateral Raise', 'Overhead Standing Barbell Press (OHP)', 'Seated Dumbbell Shoulder Press', 'Cable Lateral Raise'],
+  pushTriceps: ['Cable Triceps Pushdown', 'Skull Crusher', 'Rope Pushdown'],
+  pushAccessory: ['Cable Lateral Raise', 'Cable Chest Fly', 'Dumbbell Lateral Raise', 'Hanging Leg Raise'],
+
+  pullPrimaryBarbell: ['Conventional Barbell Deadlift', 'Barbell Row'],
+  pullPrimaryDumbbell: ['Chest-Supported Dumbbell Row', 'Dumbbell Row', 'Romanian Deadlift'],
+  pullVertical: ['Lat Pulldown', 'Pull Ups', 'Chin Ups', 'Neutral Grip Lat Pulldown'],
+  pullHorizontal: ['Chest-Supported Dumbbell Row', 'Seated Cable Row', 'Barbell Row', 'Dumbbell Row'],
+  pullRearDelt: ['Face Pull', 'Rear Delt Fly', 'Reverse Pec Deck'],
+  pullBiceps: ['Incline Dumbbell Curl', 'Barbell Curl', 'Hammer Curl', 'Preacher Curl'],
+  pullAccessory: ['Face Pull', 'Hammer Curl', 'Hanging Leg Raise'],
+
+  legPrimaryBarbell: ['Barbell Back Squat', 'Front Squat'],
+  legPrimaryDumbbell: ['Goblet Squat', 'Bulgarian Split Squat', 'Romanian Deadlift'],
+  legPrimaryMachine: ['Leg Press', 'Hack Squat'],
+  legHinge: ['Romanian Deadlift', 'Conventional Barbell Deadlift'],
+  legUnilateral: ['Bulgarian Split Squat', 'Walking Lunge', 'Leg Extension'],
+  legHamstringIsolation: ['Lying Leg Curl', 'Seated Leg Curl', 'Romanian Deadlift'],
+  legCalvesCore: ['Standing Calf Raise', 'Seated Calf Raise', 'Hanging Leg Raise', 'Plank'],
+
+  fullBodyUpperPush: ['Barbell Bench Press', 'Incline Dumbbell Press', 'Dumbbell Bench Press'],
+  fullBodyUpperPull: ['Chest-Supported Dumbbell Row', 'Lat Pulldown', 'Barbell Row'],
+  fullBodyLower: ['Barbell Back Squat', 'Romanian Deadlift', 'Leg Press', 'Goblet Squat'],
+  fullBodyShouldersArms: ['Dumbbell Lateral Raise', 'Cable Triceps Pushdown', 'Incline Dumbbell Curl', 'Face Pull'],
+  fullBodyCore: ['Hanging Leg Raise', 'Plank', 'Cable Woodchopper']
+};
+
+function pickExercise(pool, variationIndex = 0) {
+  if (!pool || pool.length === 0) return 'Push-ups';
+  return pool[Math.abs(variationIndex) % pool.length];
+}
 
 /**
- * Fallback deterministic generator for offline testing or when OpenAI API key is unavailable.
- * Generates a scientifically tailored workout split matching user stats and equipment.
+ * Generate a single coherent workout session with physiological ordering
  */
-function generateDeterministicFallbackProgram(user) {
-  const daysPerWeek = user.daysPerWeek || 3;
-  const goal = user.goal || 'Muscle Gain';
-  const experience = user.experience || 'Beginner';
-  const equipment = (Array.isArray(user.equipment) && user.equipment.length > 0)
-    ? user.equipment
-    : ['Dumbbells', 'Barbell', 'Benches', 'Pull-up Bar'];
+function buildSession({ type, dayNumber, bias = 'balanced', variation = 0, equipment = [] }) {
+  const isDumbbellOnly = equipment.some(e => /dumbbell/i.test(e)) && !equipment.some(e => /barbell/i.test(e));
+  const isBodyweightOnly = equipment.some(e => /bodyweight/i.test(e)) && equipment.length === 1;
 
-  const hasDumbbells = equipment.some(e => /dumbbell/i.test(e));
-  const hasBarbell = equipment.some(e => /barbell/i.test(e));
-  const hasCables = equipment.some(e => /cable/i.test(e));
+  const exercises = [];
+  let dayName = `Day ${dayNumber}`;
+  let targetMuscleGroups = [];
 
-  const pressMovement = hasBarbell ? 'Barbell Bench Press' : hasDumbbells ? 'Incline Dumbbell Press' : 'Push-ups';
-  const rowMovement = hasBarbell ? 'Barbell Bent-Over Row' : hasDumbbells ? 'Dumbbell Row' : 'Inverted Row';
-  const legMovement = hasBarbell ? 'Barbell Back Squat' : hasDumbbells ? 'Goblet Squat' : 'Bodyweight Squats';
-  const hingeMovement = hasBarbell ? 'Romanian Deadlift' : hasDumbbells ? 'Dumbbell Romanian Deadlift' : 'Single-Leg Glute Bridge';
-  const shoulderMovement = hasDumbbells ? 'Dumbbell Overhead Press' : 'Pike Push-ups';
-  const isolationMovement = hasDumbbells ? 'Dumbbell Lateral Raise' : (hasCables ? 'Cable Lateral Raise' : 'Rear Delt Flyes');
+  const setsPrimary = bias === 'strength' ? 4 : bias === 'hypertrophy' ? 4 : 3;
+  const setsSecondary = bias === 'strength' ? 4 : 3;
+  const setsIsolation = bias === 'hypertrophy' ? 4 : 3;
 
-  let programName = `${daysPerWeek}-Day ${goal} Program (${experience})`;
-  let days = [];
+  const repsPrimary = bias === 'strength' ? '4-6' : bias === 'hypertrophy' ? '8-12' : '6-8';
+  const repsSecondary = bias === 'strength' ? '6-8' : bias === 'hypertrophy' ? '10-12' : '8-10';
+  const repsIsolation = bias === 'strength' ? '8-10' : bias === 'hypertrophy' ? '12-15' : '10-12';
+  const repsAccessory = bias === 'strength' ? '10-12' : bias === 'hypertrophy' ? '15-20' : '12-15';
 
-  if (daysPerWeek <= 3) {
-    // Full Body or 3-Day Push/Pull/Legs
-    if (daysPerWeek === 3 && experience !== 'Beginner') {
-      programName = `3-Day Push/Pull/Legs ${goal} Program`;
-      days = [
-        {
-          dayNumber: 1,
-          name: 'Day 1 — Push (Chest, Shoulders, Triceps)',
-          exercises: [
-            { name: pressMovement, sets: 3, targetReps: '8-12', restSeconds: 120, notes: 'Focus on full range of motion and 2-second eccentric control.' },
-            { name: shoulderMovement, sets: 3, targetReps: '8-12', restSeconds: 90, notes: 'Keep core tight and avoid hyperextending lower back.' },
-            { name: isolationMovement, sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Control the descent, lead with elbows.' }
-          ]
-        },
-        {
-          dayNumber: 2,
-          name: 'Day 2 — Pull (Back, Rear Delts, Biceps)',
-          exercises: [
-            { name: rowMovement, sets: 3, targetReps: '8-12', restSeconds: 120, notes: 'Drive elbows back and squeeze shoulder blades.' },
-            { name: 'Pull-ups / Lat Pulldowns', sets: 3, targetReps: '6-10', restSeconds: 90, notes: 'Full hang at bottom, chin over bar.' },
-            { name: 'Bicep Curls', sets: 3, targetReps: '10-14', restSeconds: 60, notes: 'Keep elbows pinned to your sides.' }
-          ]
-        },
-        {
-          dayNumber: 3,
-          name: 'Day 3 — Legs & Core',
-          exercises: [
-            { name: legMovement, sets: 3, targetReps: '8-12', restSeconds: 150, notes: 'Hit parallel depth with knees tracking toes.' },
-            { name: hingeMovement, sets: 3, targetReps: '8-12', restSeconds: 120, notes: 'Hinge at the hips, feel hamstring stretch.' },
-            { name: 'Plank / Core Hold', sets: 3, targetReps: '45-60 sec', restSeconds: 60, notes: 'Brace core as if expecting a punch.' }
-          ]
-        }
-      ];
-    } else {
-      programName = `${daysPerWeek}-Day Full Body Foundation`;
-      for (let i = 1; i <= daysPerWeek; i++) {
-        days.push({
-          dayNumber: i,
-          name: `Day ${i} — Full Body Routine`,
-          exercises: [
-            { name: pressMovement, sets: 3, targetReps: '8-12', restSeconds: 120, notes: 'Prioritize strict form before increasing load.' },
-            { name: legMovement, sets: 3, targetReps: '8-12', restSeconds: 120, notes: 'Control the descent.' },
-            { name: rowMovement, sets: 3, targetReps: '8-12', restSeconds: 90, notes: 'Full scapular retraction.' },
-            { name: shoulderMovement, sets: 2, targetReps: '10-12', restSeconds: 90, notes: 'Maintain neutral spine.' }
-          ]
-        });
-      }
-    }
-  } else if (daysPerWeek === 4) {
-    // 4-Day Upper / Lower Split
-    programName = `4-Day Upper / Lower ${goal} Split`;
-    days = [
-      {
-        dayNumber: 1,
-        name: 'Day 1 — Upper Body Strength',
-        exercises: [
-          { name: pressMovement, sets: 4, targetReps: '6-8', restSeconds: 150, notes: 'Primary compound press.' },
-          { name: rowMovement, sets: 4, targetReps: '6-8', restSeconds: 120, notes: 'Primary horizontal pull.' },
-          { name: shoulderMovement, sets: 3, targetReps: '8-10', restSeconds: 90, notes: 'Vertical press.' },
-          { name: isolationMovement, sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Lateral deltoid isolation.' }
-        ]
-      },
-      {
-        dayNumber: 2,
-        name: 'Day 2 — Lower Body & Posterior Chain',
-        exercises: [
-          { name: legMovement, sets: 4, targetReps: '6-8', restSeconds: 180, notes: 'Squat pattern.' },
-          { name: hingeMovement, sets: 3, targetReps: '8-10', restSeconds: 120, notes: 'Hamstring and glute emphasis.' },
-          { name: 'Calf Raises', sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Pause 2 seconds at peak contraction.' }
-        ]
-      },
-      {
-        dayNumber: 3,
-        name: 'Day 3 — Upper Body Hypertrophy',
-        exercises: [
-          { name: 'Incline Dumbbell Press', sets: 3, targetReps: '8-12', restSeconds: 120, notes: 'Upper chest focus at 30-degree incline.' },
-          { name: 'Lat Pulldowns / Pull-ups', sets: 3, targetReps: '8-12', restSeconds: 90, notes: 'Vertical pull.' },
-          { name: 'Dumbbell Lateral Raise', sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'High volume lateral shoulder stimulation.' },
-          { name: 'Tricep Rope Pushdowns', sets: 3, targetReps: '10-14', restSeconds: 60, notes: 'Full elbow extension.' }
-        ]
-      },
-      {
-        dayNumber: 4,
-        name: 'Day 4 — Lower Body & Core Hypertrophy',
-        exercises: [
-          { name: 'Bulgarian Split Squats', sets: 3, targetReps: '10-12', restSeconds: 90, notes: 'Unilateral quad and glute focus.' },
-          { name: 'Leg Curls / Glute Ham Raise', sets: 3, targetReps: '10-12', restSeconds: 90, notes: 'Hamstring isolation.' },
-          { name: 'Hanging Leg Raises / Planks', sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Core stabilization.' }
-        ]
-      }
-    ];
+  const restPrimary = bias === 'strength' ? 180 : bias === 'hypertrophy' ? 90 : 120;
+  const restSecondary = bias === 'strength' ? 120 : bias === 'hypertrophy' ? 75 : 90;
+  const restIsolation = bias === 'strength' ? 90 : 60;
+
+  if (type === 'Push') {
+    dayName = `Day ${dayNumber} — Push (Chest, Shoulders, Triceps)`;
+    targetMuscleGroups = ['Chest', 'Shoulders', 'Arms'];
+
+    const primaryEx = isDumbbellOnly 
+      ? pickExercise(EXERCISE_POOLS.pushPrimaryDumbbell, variation)
+      : isBodyweightOnly ? 'Push-ups' : pickExercise(EXERCISE_POOLS.pushPrimaryBarbell, variation);
+    
+    const secondaryEx = pickExercise(EXERCISE_POOLS.pushSecondary, variation + 1);
+    const shoulderEx = pickExercise(EXERCISE_POOLS.pushShoulder, variation);
+    const tricepEx = pickExercise(EXERCISE_POOLS.pushTriceps, variation);
+    const accessoryEx = pickExercise(EXERCISE_POOLS.pushAccessory, variation + 2);
+
+    exercises.push(
+      { name: primaryEx, sets: setsPrimary, targetReps: repsPrimary, restSeconds: restPrimary, notes: 'Primary compound push — full range of motion with active scapular control.' },
+      { name: secondaryEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Secondary chest angle — controlled 2-3s eccentric descent.' },
+      { name: shoulderEx, sets: setsSecondary, targetReps: repsIsolation, restSeconds: restIsolation, notes: 'Shoulder development — maintain tension throughout movement.' },
+      { name: tricepEx, sets: setsIsolation, targetReps: repsIsolation, restSeconds: restIsolation, notes: 'Triceps lockout — full elbow extension without shoulder momentum.' },
+      { name: accessoryEx, sets: 3, targetReps: repsAccessory, restSeconds: 60, notes: 'Accessory pump / stabilization — focus on high contraction quality.' }
+    );
+  } else if (type === 'Pull') {
+    dayName = `Day ${dayNumber} — Pull (Back, Rear Delts, Biceps)`;
+    targetMuscleGroups = ['Back', 'Shoulders', 'Arms'];
+
+    const primaryEx = isDumbbellOnly
+      ? pickExercise(EXERCISE_POOLS.pullPrimaryDumbbell, variation)
+      : isBodyweightOnly ? 'Pull-ups' : pickExercise(EXERCISE_POOLS.pullPrimaryBarbell, variation);
+    
+    const vertPullEx = pickExercise(EXERCISE_POOLS.pullVertical, variation);
+    const horizRowEx = pickExercise(EXERCISE_POOLS.pullHorizontal, variation + 1);
+    const rearDeltEx = pickExercise(EXERCISE_POOLS.pullRearDelt, variation);
+    const bicepEx = pickExercise(EXERCISE_POOLS.pullBiceps, variation);
+
+    exercises.push(
+      { name: primaryEx, sets: setsPrimary, targetReps: repsPrimary, restSeconds: restPrimary, notes: 'Primary compound pull — brace core and drive through the floor/hips.' },
+      { name: vertPullEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Vertical pulling width — full stretch at top, pull to upper chest.' },
+      { name: horizRowEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Horizontal thickness — pull elbows back and squeeze scapulae.' },
+      { name: rearDeltEx, sets: setsIsolation, targetReps: repsAccessory, restSeconds: restIsolation, notes: 'Rear deltoid and rotator cuff posture support.' },
+      { name: bicepEx, sets: setsIsolation, targetReps: repsIsolation, restSeconds: restIsolation, notes: 'Biceps flexion — minimize shoulder sway and squeeze at peak.' }
+    );
+  } else if (type === 'Legs') {
+    dayName = `Day ${dayNumber} — Legs & Posterior Chain`;
+    targetMuscleGroups = ['Legs', 'Core'];
+
+    const primaryEx = isDumbbellOnly
+      ? pickExercise(EXERCISE_POOLS.legPrimaryDumbbell, variation)
+      : isBodyweightOnly ? 'Bodyweight Squats' : pickExercise(EXERCISE_POOLS.legPrimaryBarbell, variation);
+
+    const hingeEx = pickExercise(EXERCISE_POOLS.legHinge, variation + 1);
+    const unilateralEx = pickExercise(EXERCISE_POOLS.legUnilateral, variation);
+    const hamEx = pickExercise(EXERCISE_POOLS.legHamstringIsolation, variation);
+    const calvesCoreEx = pickExercise(EXERCISE_POOLS.legCalvesCore, variation);
+
+    exercises.push(
+      { name: primaryEx, sets: setsPrimary, targetReps: repsPrimary, restSeconds: restPrimary, notes: 'Primary lower body compound — hit parallel depth with stable foot tripod.' },
+      { name: hingeEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Posterior chain hinge — push hips back, feel hamstring loading.' },
+      { name: unilateralEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Unilateral leg strength — keep front knee tracking over toes.' },
+      { name: hamEx, sets: setsIsolation, targetReps: repsIsolation, restSeconds: restIsolation, notes: 'Hamstring isolation — slow controlled lowering phase.' },
+      { name: calvesCoreEx, sets: 4, targetReps: repsAccessory, restSeconds: 60, notes: 'Calf & core stability — hold contraction at top.' }
+    );
+  } else if (type === 'Upper') {
+    dayName = `Day ${dayNumber} — Upper Body`;
+    targetMuscleGroups = ['Chest', 'Back', 'Shoulders', 'Arms'];
+
+    const pressEx = pickExercise(EXERCISE_POOLS.fullBodyUpperPush, variation);
+    const rowEx = pickExercise(EXERCISE_POOLS.fullBodyUpperPull, variation);
+    const shoulderEx = pickExercise(EXERCISE_POOLS.pushShoulder, variation + 1);
+    const vertPullEx = pickExercise(EXERCISE_POOLS.pullVertical, variation + 1);
+    const armEx = bias === 'hypertrophy' ? pickExercise(EXERCISE_POOLS.pushTriceps, variation) : pickExercise(EXERCISE_POOLS.pullBiceps, variation);
+
+    exercises.push(
+      { name: pressEx, sets: setsPrimary, targetReps: repsPrimary, restSeconds: restPrimary, notes: 'Upper body pressing compound — stable arch and controlled descent.' },
+      { name: rowEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Upper body pulling compound — full scapular retraction.' },
+      { name: shoulderEx, sets: setsSecondary, targetReps: repsIsolation, restSeconds: restSecondary, notes: 'Overhead shoulder development.' },
+      { name: vertPullEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Lat pulldown or chin-up volume.' },
+      { name: armEx, sets: setsIsolation, targetReps: repsIsolation, restSeconds: restIsolation, notes: 'Direct arm stimulation.' }
+    );
+  } else if (type === 'Lower') {
+    dayName = `Day ${dayNumber} — Lower Body`;
+    targetMuscleGroups = ['Legs', 'Core'];
+
+    const squatEx = isDumbbellOnly ? pickExercise(EXERCISE_POOLS.legPrimaryDumbbell, variation) : pickExercise(EXERCISE_POOLS.legPrimaryBarbell, variation);
+    const hingeEx = pickExercise(EXERCISE_POOLS.legHinge, variation);
+    const quadEx = pickExercise(EXERCISE_POOLS.legUnilateral, variation + 1);
+    const hamEx = pickExercise(EXERCISE_POOLS.legHamstringIsolation, variation + 1);
+    const coreEx = pickExercise(EXERCISE_POOLS.legCalvesCore, variation + 1);
+
+    exercises.push(
+      { name: squatEx, sets: setsPrimary, targetReps: repsPrimary, restSeconds: restPrimary, notes: 'Squat pattern — brace core, full range of motion.' },
+      { name: hingeEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Hinge pattern — active hamstring and glute recruitment.' },
+      { name: quadEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Quad hypertrophy focus.' },
+      { name: hamEx, sets: setsIsolation, targetReps: repsIsolation, restSeconds: restIsolation, notes: 'Hamstring isolation.' },
+      { name: coreEx, sets: 4, targetReps: repsAccessory, restSeconds: 60, notes: 'Core stabilization.' }
+    );
   } else {
-    // 5-6 Day Push/Pull/Legs or Bodypart Split — uses REAL exercise names
-    programName = `${daysPerWeek}-Day Targeted ${goal} Program`;
+    // Full Body
+    dayName = `Day ${dayNumber} — Full Body`;
+    targetMuscleGroups = ['Chest', 'Back', 'Legs', 'Core'];
 
-    const splitExerciseMap = {
-      'Push': [
-        { name: pressMovement, sets: 4, targetReps: '6-8', restSeconds: 150, notes: 'Primary compound press — full range of motion.' },
-        { name: 'Incline Dumbbell Press', sets: 3, targetReps: '8-10', restSeconds: 90, notes: 'Upper chest focus at 30-degree incline.' },
-        { name: shoulderMovement, sets: 3, targetReps: '8-10', restSeconds: 90, notes: 'Brace core, press vertically.' },
-        { name: isolationMovement, sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Lead with elbows, controlled descent.' }
-      ],
-      'Pull': [
-        { name: rowMovement, sets: 4, targetReps: '8-10', restSeconds: 120, notes: 'Drive elbows back, full scapular retraction.' },
-        { name: 'Pull-ups / Lat Pulldowns', sets: 3, targetReps: '8-12', restSeconds: 90, notes: 'Full stretch at top, chin over bar.' },
-        { name: 'Face Pull', sets: 3, targetReps: '15-20', restSeconds: 60, notes: 'Rear delt and rotator cuff health.' },
-        { name: 'Bicep Curls', sets: 3, targetReps: '10-14', restSeconds: 60, notes: 'Keep elbows pinned to sides.' }
-      ],
-      'Legs': [
-        { name: legMovement, sets: 4, targetReps: '6-8', restSeconds: 180, notes: 'Hit parallel depth, knees tracking toes.' },
-        { name: hingeMovement, sets: 3, targetReps: '8-10', restSeconds: 120, notes: 'Hinge at hips, feel hamstring stretch.' },
-        { name: 'Leg Press', sets: 3, targetReps: '10-12', restSeconds: 90, notes: 'Controlled descent, no knee lockout.' },
-        { name: 'Standing Calf Raise', sets: 4, targetReps: '12-15', restSeconds: 60, notes: '2-second pause at full stretch.' }
-      ],
-      'Upper Body': [
-        { name: pressMovement, sets: 3, targetReps: '8-10', restSeconds: 120, notes: 'Compound pressing movement.' },
-        { name: rowMovement, sets: 3, targetReps: '8-10', restSeconds: 90, notes: 'Horizontal pull — squeeze shoulder blades.' },
-        { name: isolationMovement, sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Lateral deltoid isolation.' },
-        { name: 'Cable Triceps Pushdown', sets: 3, targetReps: '10-14', restSeconds: 60, notes: 'Full elbow extension.' }
-      ],
-      'Lower Body': [
-        { name: legMovement, sets: 4, targetReps: '8-10', restSeconds: 150, notes: 'Primary lower body compound.' },
-        { name: hingeMovement, sets: 3, targetReps: '8-10', restSeconds: 120, notes: 'Posterior chain emphasis.' },
-        { name: 'Bulgarian Split Squat', sets: 3, targetReps: '10-12', restSeconds: 90, notes: 'Unilateral quad and glute focus.' },
-        { name: 'Standing Calf Raise', sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Full range of motion.' }
-      ],
-      'Conditioning & Core': [
-        { name: 'Plank / Core Hold', sets: 3, targetReps: '45-60 sec', restSeconds: 60, notes: 'Brace core as if expecting impact.' },
-        { name: 'Hanging Knee / Leg Raise', sets: 3, targetReps: '12-15', restSeconds: 60, notes: 'Control the swing, posterior pelvic tilt at top.' },
-        { name: 'Cable Woodchopper', sets: 3, targetReps: '12-15 per side', restSeconds: 60, notes: 'Rotate through thoracic spine.' }
-      ]
-    };
+    const legEx = pickExercise(EXERCISE_POOLS.fullBodyLower, variation + dayNumber);
+    const pushEx = pickExercise(EXERCISE_POOLS.fullBodyUpperPush, variation + dayNumber);
+    const pullEx = pickExercise(EXERCISE_POOLS.fullBodyUpperPull, variation + dayNumber);
+    const shoulderEx = pickExercise(EXERCISE_POOLS.fullBodyShouldersArms, variation + dayNumber);
+    const coreEx = pickExercise(EXERCISE_POOLS.fullBodyCore, variation + dayNumber);
 
-    const splits = ['Push', 'Pull', 'Legs', 'Upper Body', 'Lower Body', 'Conditioning & Core'];
-    for (let i = 0; i < daysPerWeek; i++) {
-      const splitType = splits[i % splits.length];
-      days.push({
-        dayNumber: i + 1,
-        name: `Day ${i + 1} — ${splitType}`,
-        exercises: splitExerciseMap[splitType] || splitExerciseMap['Push']
-      });
-    }
+    exercises.push(
+      { name: legEx, sets: setsPrimary, targetReps: repsPrimary, restSeconds: restPrimary, notes: 'Primary compound foundation.' },
+      { name: pushEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Upper body pressing volume.' },
+      { name: pullEx, sets: setsSecondary, targetReps: repsSecondary, restSeconds: restSecondary, notes: 'Upper body pulling volume.' },
+      { name: shoulderEx, sets: setsIsolation, targetReps: repsIsolation, restSeconds: restIsolation, notes: 'Deltoid and arm isolation.' },
+      { name: coreEx, sets: 3, targetReps: repsAccessory, restSeconds: 60, notes: 'Core bracing and trunk stabilization.' }
+    );
   }
 
   return {
+    dayNumber,
+    name: dayName,
+    targetMuscleGroups,
+    exercises
+  };
+}
+
+/**
+ * Build a complete candidate program tailored to user parameters and bias
+ */
+function buildCandidateProgram({ user, bias = 'balanced', variation = 0 }) {
+  const daysPerWeek = user.daysPerWeek || 3;
+  const goal = user.goal || 'General Fitness';
+  const experience = user.experience || 'Beginner';
+  const equipment = Array.isArray(user.equipment) ? user.equipment : ['Full Gym'];
+
+  let programName = '';
+  let biasDescription = '';
+  let days = [];
+
+  if (bias === 'strength') {
+    biasDescription = 'Strength-Biased (Heavy compound intensity, lower rep ranges, longer rest periods)';
+  } else if (bias === 'hypertrophy') {
+    biasDescription = 'Hypertrophy-Biased (Higher training volume, targeted isolation movements, metabolic pump)';
+  } else {
+    biasDescription = 'Balanced (Optimal blend of progressive compound overload and hypertrophy accessories)';
+  }
+
+  if (daysPerWeek === 3) {
+    if (experience === 'Beginner' && bias === 'balanced') {
+      programName = `3-Day Full Body ${bias === 'strength' ? 'Strength' : 'Foundation'} Routine`;
+      days = [
+        buildSession({ type: 'Full Body', dayNumber: 1, bias, variation, equipment }),
+        buildSession({ type: 'Full Body', dayNumber: 2, bias, variation: variation + 2, equipment }),
+        buildSession({ type: 'Full Body', dayNumber: 3, bias, variation: variation + 4, equipment })
+      ];
+    } else {
+      programName = `3-Day Push / Pull / Legs (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
+      days = [
+        buildSession({ type: 'Push', dayNumber: 1, bias, variation, equipment }),
+        buildSession({ type: 'Pull', dayNumber: 2, bias, variation, equipment }),
+        buildSession({ type: 'Legs', dayNumber: 3, bias, variation, equipment })
+      ];
+    }
+  } else if (daysPerWeek === 4) {
+    programName = `4-Day Upper / Lower (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
+    days = [
+      buildSession({ type: 'Upper', dayNumber: 1, bias, variation, equipment }),
+      buildSession({ type: 'Lower', dayNumber: 2, bias, variation, equipment }),
+      buildSession({ type: 'Upper', dayNumber: 3, bias, variation: variation + 3, equipment }),
+      buildSession({ type: 'Lower', dayNumber: 4, bias, variation: variation + 3, equipment })
+    ];
+  } else if (daysPerWeek === 5) {
+    programName = `5-Day Upper / Lower + PPL (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
+    days = [
+      buildSession({ type: 'Upper', dayNumber: 1, bias, variation, equipment }),
+      buildSession({ type: 'Lower', dayNumber: 2, bias, variation, equipment }),
+      buildSession({ type: 'Push', dayNumber: 3, bias, variation: variation + 1, equipment }),
+      buildSession({ type: 'Pull', dayNumber: 4, bias, variation: variation + 1, equipment }),
+      buildSession({ type: 'Legs', dayNumber: 5, bias, variation: variation + 1, equipment })
+    ];
+  } else if (daysPerWeek >= 6) {
+    programName = `6-Day Push / Pull / Legs 2X (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
+    days = [
+      buildSession({ type: 'Push', dayNumber: 1, bias, variation, equipment }),
+      buildSession({ type: 'Pull', dayNumber: 2, bias, variation, equipment }),
+      buildSession({ type: 'Legs', dayNumber: 3, bias, variation, equipment }),
+      buildSession({ type: 'Push', dayNumber: 4, bias, variation: variation + 2, equipment }),
+      buildSession({ type: 'Pull', dayNumber: 5, bias, variation: variation + 2, equipment }),
+      buildSession({ type: 'Legs', dayNumber: 6, bias, variation: variation + 2, equipment })
+    ];
+  } else {
+    // 1-2 Days
+    programName = `${daysPerWeek}-Day Total Body (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
+    for (let i = 1; i <= daysPerWeek; i++) {
+      days.push(buildSession({ type: 'Full Body', dayNumber: i, bias, variation: variation + (i * 2), equipment }));
+    }
+  }
+
+  const rawProgram = {
     name: programName,
     goal,
     daysPerWeek,
     experience,
     equipment,
+    bias,
+    biasDescription,
     days
   };
+
+  // Run through safety constraint engine
+  if (user.healthConstraints) {
+    const safetyResult = filterWorkoutCandidate(rawProgram, user.healthConstraints);
+    return validateWorkoutProgramData(safetyResult.workout);
+  }
+
+  return validateWorkoutProgramData(rawProgram);
+}
+
+/**
+ * Generate 3 distinct workout candidate options
+ */
+async function generateWorkoutCandidates(userId, { seed = 0 } = {}) {
+  if (!userId) {
+    throw new Error('User ID is required to generate workout candidates.');
+  }
+
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new Error('User profile not found in database.');
+  }
+
+  const varOffset = Math.abs(Math.floor(Number(seed) || 0));
+
+  const option1 = buildCandidateProgram({ user, bias: 'balanced', variation: varOffset });
+  const option2 = buildCandidateProgram({ user, bias: 'strength', variation: varOffset + 1 });
+  const option3 = buildCandidateProgram({ user, bias: 'hypertrophy', variation: varOffset + 2 });
+
+  return [
+    {
+      optionId: 'balanced',
+      label: 'Option 1 — Balanced',
+      badge: 'Recommended',
+      description: 'Optimal balance of compound progressive overload and hypertrophy accessory volume.',
+      program: option1
+    },
+    {
+      optionId: 'strength',
+      label: 'Option 2 — Strength-Biased',
+      badge: 'Heavy & Low Reps',
+      description: 'Heavier compound lifts, lower rep ranges, and longer rest for maximal force production.',
+      program: option2
+    },
+    {
+      optionId: 'hypertrophy',
+      label: 'Option 3 — Hypertrophy-Biased',
+      badge: 'High Volume',
+      description: 'Higher volume, targeted muscle isolation, and metabolic pump with shorter rest intervals.',
+      program: option3
+    }
+  ];
 }
 
 /**
  * Validates the raw JSON output from the AI to ensure complete integrity.
- * 
- * @param {Object} data 
- * @returns {Object} Clean validated workout program object
  */
 function validateWorkoutProgramData(data) {
   if (!data || typeof data !== 'object') {
@@ -234,13 +374,14 @@ function validateWorkoutProgramData(data) {
         throw new Error(`Invalid exercise at Day ${i + 1}, index ${j + 1}.`);
       }
 
-      if (!ex.name || typeof ex.name !== 'string' || ex.name.trim().length === 0) {
+      const exName = (ex.name || ex.exerciseName || '').trim();
+      if (!exName) {
         throw new Error(`Invalid exercise name at Day ${i + 1}, index ${j + 1}.`);
       }
 
       const sets = Number(ex.sets);
       if (isNaN(sets) || sets < 1 || sets > 20) {
-        throw new Error(`Invalid sets count for "${ex.name}" (must be between 1 and 20).`);
+        throw new Error(`Invalid sets count for "${exName}" (must be between 1 and 20).`);
       }
 
       const targetReps = ex.targetReps ? String(ex.targetReps).trim() : '8-12';
@@ -248,7 +389,7 @@ function validateWorkoutProgramData(data) {
       const notes = ex.notes ? String(ex.notes).trim() : '';
 
       validatedExercises.push({
-        name: ex.name.trim(),
+        name: exName,
         sets: Math.round(sets),
         targetReps,
         restSeconds: Math.round(restSeconds),
@@ -259,6 +400,7 @@ function validateWorkoutProgramData(data) {
     validatedDays.push({
       dayNumber: Number(day.dayNumber) || (i + 1),
       name: day.name.trim(),
+      targetMuscleGroups: Array.isArray(day.targetMuscleGroups) ? day.targetMuscleGroups : [],
       exercises: validatedExercises
     });
   }
@@ -267,24 +409,16 @@ function validateWorkoutProgramData(data) {
     name: data.name.trim(),
     goal: data.goal ? String(data.goal).trim() : 'General Fitness',
     daysPerWeek: validatedDays.length,
+    bias: data.bias || 'balanced',
+    biasDescription: data.biasDescription || '',
     days: validatedDays
   };
 }
 
 /**
  * Generates and saves an evidence-grounded, structured workout program for a user.
- * 
- * Pipeline:
- * 1. Retrieve user profile.
- * 2. Retrieve relevant training RAG documents (progressive overload, splits, volume).
- * 3. Invoke LLM in JSON mode with grounded context.
- * 4. Validate output schema strictly.
- * 5. Mark previous user programs as inactive, persist new program to MongoDB.
- * 
- * @param {string} userId - MongoDB User ID
- * @returns {Promise<Object>} Saved WorkoutProgram document
  */
-async function generateWorkoutProgram(userId) {
+async function generateWorkoutProgram(userId, { optionIndex = 0, seed = Date.now() } = {}) {
   if (!userId) {
     throw new Error('User ID is required to generate a workout program.');
   }
@@ -294,97 +428,14 @@ async function generateWorkoutProgram(userId) {
     throw new Error('User profile not found in database.');
   }
 
-  // 1. Retrieve relevant RAG evidence for workout generation
-  const searchQuery = `Workout programming ${user.goal} ${user.experience} training volume progressive overload rest periods`;
-  let retrievedChunks = [];
-  try {
-    retrievedChunks = await retrievalService.retrieveRelevantKnowledge(searchQuery, {
-      topK: 4,
-      threshold: 0.25,
-      category: 'training'
-    });
-  } catch (err) {
-    console.warn('RAG retrieval warning in workout generation:', err.message);
-  }
+  const candidates = await generateWorkoutCandidates(userId, { seed });
+  const selectedCandidate = candidates[optionIndex] || candidates[0];
+  const programData = selectedCandidate.program;
 
-  const ragEvidence = retrievalService.formatRetrievedContext(retrievedChunks);
-
-  let programData = null;
-
-  // 2. Call LLM provider if configured
-  if (llmProvider.isConfigured()) {
-    try {
-      const systemPrompt = 'You are Arc, a precision strength and conditioning programming AI. You output strict JSON only matching the exact requested schema.';
-      const prompt = `You are Arc's expert exercise physiologist and strength coach.
-Generate a structured, evidence-based weekly workout program tailored exactly to the following user profile and scientific evidence:
-
-### User Profile:
-- Goal: ${user.goal || 'General Fitness'}
-- Experience Level: ${user.experience || 'Beginner'}
-- Training Frequency: ${user.daysPerWeek || 3} days per week
-- Body Weight: ${user.weight ? `${user.weight} kg` : 'Not specified'}
-- Available Equipment: ${(Array.isArray(user.equipment) && user.equipment.length > 0) ? user.equipment.join(', ') : 'Standard Gym (Barbells, Dumbbells, Cables, Benches)'}
-
-### Scientific Evidence Base (RAG Grounding):
-${ragEvidence || 'Apply 10-20 weekly sets per muscle group, 2-3 min rest for compound lifts, 1-2 min for isolation, and progressive overload.'}
-
-### Output Requirements:
-You MUST respond with valid, structured JSON ONLY matching this exact schema:
-{
-  "name": "Program Name (e.g. 4-Day Upper/Lower Hypertrophy)",
-  "goal": "${user.goal || 'General Fitness'}",
-  "daysPerWeek": ${user.daysPerWeek || 3},
-  "days": [
-    {
-      "dayNumber": 1,
-      "name": "Day 1 — Name (e.g. Upper Body Power)",
-      "exercises": [
-        {
-          "name": "Exercise Name",
-          "sets": 3,
-          "targetReps": "8-12",
-          "restSeconds": 120,
-          "notes": "Coaching cue or execution tip"
-        }
-      ]
-    }
-  ]
-}
-
-Include exactly ${user.daysPerWeek || 3} workout days. Choose exercises strictly compatible with their available equipment.`;
-
-      const parsed = await llmProvider.generateStructuredJSON({
-        systemPrompt,
-        prompt,
-        temperature: 0.4,
-        maxTokens: 1800
-      });
-
-      if (parsed) {
-        programData = validateWorkoutProgramData(parsed);
-      }
-    } catch (llmError) {
-      console.error('LLM Workout Generation error (falling back to deterministic builder):', llmError.message);
-    }
-  }
-
-  // Fallback if LLM was skipped or failed
-  if (!programData) {
-    const fallbackRaw = generateDeterministicFallbackProgram(user);
-    programData = validateWorkoutProgramData(fallbackRaw);
-  }
-
-  // Safety Constraint Engine: Filter and substitute contraindicated movements based on user health limitations
-  const { filterWorkoutCandidate } = require('./safetyConstraintEngine');
-  if (user.healthConstraints) {
-    const safetyResult = filterWorkoutCandidate(programData, user.healthConstraints);
-    programData = safetyResult.workout;
-  }
-
-  // 3. Deactivate any previous active programs for this user
+  // Deactivate previous active programs
   await WorkoutProgram.updateMany({ userId: user._id, isActive: true }, { isActive: false });
 
-  // 4. Save new WorkoutProgram in MongoDB
+  // Save new WorkoutProgram document in MongoDB
   const newProgram = await WorkoutProgram.create({
     userId: user._id,
     name: programData.name,
@@ -401,7 +452,7 @@ Include exactly ${user.daysPerWeek || 3} workout days. Choose exercises strictly
 
 module.exports = {
   generateWorkoutProgram,
-  validateWorkoutProgramData,
-  generateDeterministicFallbackProgram
+  generateWorkoutCandidates,
+  validateWorkoutProgramData
 };
 

@@ -14,6 +14,16 @@ export default function Nutrition() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const getTodayDateString = () => {
+    const d = new Date();
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const [selectedDate, setSelectedDate] = useState(getTodayDateString());
+
   // Meal Logger Modal State
   const [isLoggingMeal, setIsLoggingMeal] = useState(false);
   const [mealType, setMealType] = useState('Lunch');
@@ -33,14 +43,14 @@ export default function Nutrition() {
 
   useEffect(() => {
     loadAllNutritionData();
-  }, []);
+  }, [selectedDate]);
 
   const loadAllNutritionData = async () => {
     try {
       setLoading(true);
       const [guidelinesRes, mealsRes, foodsRes] = await Promise.all([
         getNutrition(userId).catch(() => ({ data: null })),
-        userId ? getMeals(userId).catch(() => ({ meals: [], totals: { calories: 0, protein: 0, carbs: 0, fat: 0 } })) : Promise.resolve({ meals: [], totals: { calories: 0, protein: 0, carbs: 0, fat: 0 } }),
+        userId ? getMeals(userId, selectedDate).catch(() => ({ meals: [], totals: { calories: 0, protein: 0, carbs: 0, fat: 0 } })) : Promise.resolve({ meals: [], totals: { calories: 0, protein: 0, carbs: 0, fat: 0 } }),
         getFoods().catch(() => ({ foods: [] }))
       ]);
 
@@ -64,6 +74,20 @@ export default function Nutrition() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDateChange = (newDateStr) => {
+    if (!newDateStr) return;
+    setSelectedDate(newDateStr);
+  };
+
+  const shiftDate = (days) => {
+    const current = new Date(selectedDate + 'T00:00:00');
+    current.setDate(current.getDate() + days);
+    const year = current.getFullYear();
+    const month = String(current.getMonth() + 1).padStart(2, '0');
+    const day = String(current.getDate()).padStart(2, '0');
+    handleDateChange(`${year}-${month}-${day}`);
   };
 
   const calculateMessPlan = async (params) => {
@@ -211,14 +235,15 @@ export default function Nutrition() {
       await logMeal({
         userId,
         mealName: mealType,
-        items: payloadItems
+        items: payloadItems,
+        date: selectedDate
       });
 
-      toast.success(`${mealType} saved to today's log.`);
+      toast.success(`${mealType} saved to ${selectedDate === getTodayDateString() ? "today's" : selectedDate} log.`);
       setIsLoggingMeal(false);
       setCurrentMealItems([]);
 
-      const updatedMeals = await getMeals(userId);
+      const updatedMeals = await getMeals(userId, selectedDate);
       setLoggedMeals(updatedMeals.meals || []);
       setDailyTotals(updatedMeals.totals || { calories: 0, protein: 0, carbs: 0, fat: 0 });
     } catch (err) {
@@ -231,7 +256,7 @@ export default function Nutrition() {
     try {
       await deleteMeal(mealId, userId);
       toast.success('Meal entry removed.');
-      const updatedMeals = await getMeals(userId);
+      const updatedMeals = await getMeals(userId, selectedDate);
       setLoggedMeals(updatedMeals.meals || []);
       setDailyTotals(updatedMeals.totals || { calories: 0, protein: 0, carbs: 0, fat: 0 });
     } catch (err) {
@@ -266,11 +291,12 @@ export default function Nutrition() {
       await logMeal({
         userId,
         mealName: 'Cafeteria / Mess Meal',
-        items
+        items,
+        date: selectedDate
       });
 
-      toast.success('Meal saved to today\'s log.');
-      const updatedMeals = await getMeals(userId);
+      toast.success(`Meal saved to ${selectedDate === getTodayDateString() ? "today's" : selectedDate} log.`);
+      const updatedMeals = await getMeals(userId, selectedDate);
       setLoggedMeals(updatedMeals.meals || []);
       setDailyTotals(updatedMeals.totals || { calories: 0, protein: 0, carbs: 0, fat: 0 });
     } catch (err) {
@@ -312,6 +338,8 @@ export default function Nutrition() {
     return matchCat && matchSearch;
   });
 
+  const isToday = selectedDate === getTodayDateString();
+
   return (
     <div className="nutrition-page container">
       <div className="nutrition-header">
@@ -319,9 +347,11 @@ export default function Nutrition() {
           <h1>Nutrition</h1>
           <p className="nutrition-subtitle">Macronutrient targets, daily meal logging, and cafeteria meal optimization.</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setIsLoggingMeal(true)}>
-          Log Meal
-        </button>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+          <button className="btn btn-primary" onClick={() => setIsLoggingMeal(true)}>
+            Log Meal
+          </button>
+        </div>
       </div>
 
       {error && <div className="error-banner">{error}</div>}
@@ -330,12 +360,35 @@ export default function Nutrition() {
       <div className="nutrition-progress-card">
         <div className="card-header-row">
           <div>
-            <h2>Today's Summary</h2>
+            <h2>{isToday ? "Today's Summary" : `Summary for ${selectedDate}`}</h2>
             <span className="goal-indicator">{nutritionData?.personalized?.goal || 'General Fitness'} ({nutritionData?.personalized?.bodyWeightKg || 75} kg)</span>
           </div>
-          <button className="btn btn-secondary btn-sm" onClick={() => setIsLoggingMeal(true)}>
-            + Add Entry
-          </button>
+
+          {/* Day Navigation Controls */}
+          <div className="date-navigator-bar">
+            <button type="button" className="date-nav-btn" onClick={() => shiftDate(-1)} title="Previous Day">
+              ◀ Prev
+            </button>
+            <button
+              type="button"
+              className={`date-nav-btn ${isToday ? 'active-today' : ''}`}
+              onClick={() => handleDateChange(getTodayDateString())}
+            >
+              Today
+            </button>
+            <button type="button" className="date-nav-btn" onClick={() => shiftDate(1)} title="Next Day">
+              Next ▶
+            </button>
+            <input
+              type="date"
+              className="date-picker-input"
+              value={selectedDate}
+              onChange={(e) => handleDateChange(e.target.value)}
+            />
+            <button className="btn btn-secondary btn-sm" onClick={() => setIsLoggingMeal(true)} style={{ marginLeft: '0.25rem' }}>
+              + Add Entry
+            </button>
+          </div>
         </div>
 
         <div className="macro-progress-grid">

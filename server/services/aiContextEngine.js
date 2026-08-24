@@ -31,6 +31,7 @@ exports.assembleAIContext = async ({ userId, message, isDataQuery = false }) => 
       `• Training Frequency: ${user.daysPerWeek || 3} days/week`,
       `• Dietary Preference: ${user.diet || 'No Preference'}`
     ];
+    if (user.dietaryRestrictions) profileParts.push(`• Dietary Restrictions/Allergies: ${user.dietaryRestrictions}`);
     if (user.age) profileParts.push(`• Age: ${user.age}`);
     if (user.height) profileParts.push(`• Height: ${user.height} cm`);
     if (user.weight) profileParts.push(`• Body Weight: ${user.weight} kg`);
@@ -59,7 +60,22 @@ exports.assembleAIContext = async ({ userId, message, isDataQuery = false }) => 
       console.error('Error fetching workout history context:', err);
     }
 
-    // 5. Data Snapshot for "Ask About My Data" or performance queries
+    // 5. Relevant Nutrition Information Context
+    try {
+      const Nutrition = require('../models/Nutrition');
+      const recentMeals = await Nutrition.find({ userId }).sort({ date: -1 }).limit(4);
+      if (recentMeals && recentMeals.length > 0) {
+        const mealSummaries = recentMeals.map(m => 
+          `• ${m.mealName} (${new Date(m.date).toLocaleDateString()}): ${m.totalCalories} kcal, ${m.totalProtein}g protein, ${m.totalCarbs}g carbs, ${m.totalFat}g fat`
+        ).join('\n');
+        historyContext = (historyContext ? `${historyContext}\n\n` : '') +
+          `=== RECENT LOGGED NUTRITION ===\n${mealSummaries}\n==============================`;
+      }
+    } catch (nutErr) {
+      console.error('Error fetching nutrition context for AI:', nutErr.message);
+    }
+
+    // 6. Data Snapshot for "Ask About My Data" or performance queries
     const isDataQuestion = isDataQuery || 
       /bench|squat|deadlift|pr|progress|stalled|improve|volume|consistent|consistency|month|week|trend|data/i.test(message || '');
 

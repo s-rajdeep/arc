@@ -91,7 +91,7 @@ export default function Exercises() {
   const [directSets, setDirectSets] = useState([{ setNumber: 1, weight: '', reps: '' }]);
 
   const userId = localStorage.getItem('arc_user_id');
-  const categories = ['All', 'Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core', 'Full Body'];
+  const categories = ['All', 'Chest', 'Back', 'Shoulders', 'Arms', 'Legs', 'Core', 'Glutes', 'Calves'];
 
   useEffect(() => {
     fetchExerciseCatalog();
@@ -204,12 +204,63 @@ export default function Exercises() {
     }
   };
 
+  const matchesMuscleFilter = (ex, filter) => {
+    if (!filter || filter === 'All') return true;
+    const fLower = filter.toLowerCase();
+
+    if (fLower === 'chest') {
+      return ex.category?.toLowerCase() === 'chest' || 
+        ex.primaryMuscles?.some(m => /chest|pectoral/i.test(m)) ||
+        ex.secondaryMuscles?.some(m => /chest|pectoral/i.test(m));
+    }
+    if (fLower === 'back') {
+      return ex.category?.toLowerCase() === 'back' || 
+        ex.primaryMuscles?.some(m => /back|lat|trap|rhomboid|erector/i.test(m)) ||
+        ex.secondaryMuscles?.some(m => /back|lat|trap|rhomboid/i.test(m));
+    }
+    if (fLower === 'shoulders') {
+      return ex.category?.toLowerCase() === 'shoulders' || 
+        ex.primaryMuscles?.some(m => /shoulder|delt/i.test(m)) ||
+        ex.secondaryMuscles?.some(m => /shoulder|delt/i.test(m));
+    }
+    if (fLower === 'arms') {
+      return ex.category?.toLowerCase() === 'arms' || 
+        ex.primaryMuscles?.some(m => /arm|bicep|tricep|brachii|forearm/i.test(m)) ||
+        ex.secondaryMuscles?.some(m => /arm|bicep|tricep|brachii|forearm/i.test(m));
+    }
+    if (fLower === 'legs') {
+      return ex.category?.toLowerCase() === 'legs' || 
+        ex.primaryMuscles?.some(m => /leg|quad|hamstring|glute|calf|calves|adductor|abductor/i.test(m)) ||
+        ex.secondaryMuscles?.some(m => /leg|quad|hamstring|glute|calf/i.test(m));
+    }
+    if (fLower === 'core') {
+      return ex.category?.toLowerCase() === 'core' || 
+        ex.primaryMuscles?.some(m => /core|ab|abdominal|oblique|spine|transverse/i.test(m)) ||
+        ex.secondaryMuscles?.some(m => /core|ab|abdominal|oblique/i.test(m));
+    }
+    if (fLower === 'glutes') {
+      return ex.primaryMuscles?.some(m => /glute|hip/i.test(m)) ||
+        ex.secondaryMuscles?.some(m => /glute|hip/i.test(m)) ||
+        /glute|hip thrust|deadlift|squat|lunge|split squat|rdl/i.test(ex.name);
+    }
+    if (fLower === 'calves') {
+      return ex.primaryMuscles?.some(m => /calf|calves|gastrocnemius|soleus/i.test(m)) ||
+        ex.secondaryMuscles?.some(m => /calf|calves/i.test(m)) ||
+        /calf/i.test(ex.name);
+    }
+
+    return ex.category?.toLowerCase() === fLower;
+  };
+
   const filteredExercises = exercises.filter((ex) => {
-    const matchesCat = selectedCategory === 'All' || ex.category.toLowerCase() === selectedCategory.toLowerCase();
+    const matchesCat = matchesMuscleFilter(ex, selectedCategory);
+    const trimmedSearch = searchTerm.trim().toLowerCase();
     const matchesSearch =
-      !searchTerm ||
-      ex.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      ex.primaryMuscles?.some((m) => m.toLowerCase().includes(searchTerm.toLowerCase()));
+      !trimmedSearch ||
+      ex.name.toLowerCase().includes(trimmedSearch) ||
+      ex.primaryMuscles?.some((m) => m.toLowerCase().includes(trimmedSearch)) ||
+      ex.secondaryMuscles?.some((m) => m.toLowerCase().includes(trimmedSearch)) ||
+      ex.category?.toLowerCase().includes(trimmedSearch);
     return matchesCat && matchesSearch;
   });
 

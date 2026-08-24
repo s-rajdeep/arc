@@ -9,6 +9,12 @@ const {
 } = require('../controllers/workoutController');
 const { optionalAuth } = require('../middleware/auth');
 
+// POST /api/workouts/candidates — Generate 3 distinct workout candidate options
+router.post('/candidates', optionalAuth, require('../controllers/workoutController').getCandidates);
+
+// POST /api/workouts/select — Save and activate chosen workout candidate
+router.post('/select', optionalAuth, require('../controllers/workoutController').selectCandidate);
+
 // POST /api/workouts/generate — Generate AI workout program
 router.post('/generate', optionalAuth, generateWorkout);
 

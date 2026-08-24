@@ -2,11 +2,17 @@ const User = require('../models/User');
 
 // Validate user data on the server side
 // Never rely solely on frontend validation
-function validateUserData(data) {
+function validateUserData(data, isUpdate = false) {
   const errors = [];
 
-  if (!data.name || data.name.trim().length === 0) {
-    errors.push('Name is required');
+  if (!isUpdate) {
+    if (!data.name || data.name.trim().length === 0) {
+      errors.push('Name is required');
+    }
+  } else {
+    if (data.name !== undefined && (!data.name || data.name.trim().length === 0)) {
+      errors.push('Name cannot be empty');
+    }
   }
 
   if (data.age !== undefined && data.age !== null && data.age !== '') {
@@ -37,7 +43,7 @@ function validateUserData(data) {
     }
   }
 
-  const validGoals = ['Muscle Gain', 'Fat Loss', 'Maintenance', 'Strength', 'General Fitness'];
+  const validGoals = ['Muscle Gain', 'Fat Loss', 'Maintenance', 'Strength', 'General Fitness', 'Endurance'];
   if (data.goal && !validGoals.includes(data.goal)) {
     errors.push('Invalid goal selection');
   }
@@ -98,7 +104,7 @@ exports.createUser = async (req, res, next) => {
 exports.updateUser = async (req, res, next) => {
   try {
     // Server-side validation
-    const errors = validateUserData(req.body);
+    const errors = validateUserData(req.body, true);
     if (errors.length > 0) {
       return res.status(400).json({ error: errors.join(', '), errors });
     }

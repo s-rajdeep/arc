@@ -269,13 +269,26 @@ exports.getMeals = async (req, res, next) => {
       return res.status(400).json({ success: false, error: 'User ID is required' });
     }
 
-    // Default to today (start of day to end of day)
+    // Date-wise filtering: if date is provided, filter for that day.
+    // If date is not provided, default to today's date unless all=true.
     let query = { userId: resolvedUserId };
     
     if (req.query.date) {
-      const targetDate = new Date(req.query.date);
-      const startOfDay = new Date(targetDate.setHours(0, 0, 0, 0));
-      const endOfDay = new Date(targetDate.setHours(23, 59, 59, 999));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(req.query.date)) {
+        const [year, month, day] = req.query.date.split('-').map(Number);
+        const startOfDay = new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0));
+        const endOfDay = new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999));
+        query.date = { $gte: startOfDay, $lte: endOfDay };
+      } else {
+        const targetDate = new Date(req.query.date);
+        const startOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
+        const endOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
+        query.date = { $gte: startOfDay, $lte: endOfDay };
+      }
+    } else if (req.query.all !== 'true') {
+      const now = new Date();
+      const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
       query.date = { $gte: startOfDay, $lte: endOfDay };
     }
 

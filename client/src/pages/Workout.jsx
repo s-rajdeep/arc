@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { getCurrentWorkout, generateWorkoutProgram, logWorkoutSession, getUserById, getExercises } from '../services/api';
+import {
+  getCurrentWorkout,
+  generateWorkoutProgram,
+  getWorkoutCandidates,
+  selectWorkoutCandidate,
+  logWorkoutSession,
+  getUserById,
+  getExercises
+} from '../services/api';
 import { useToast } from '../context/ToastContext';
 import './Workout.css';
 
@@ -20,6 +28,13 @@ const Workout = () => {
 
   // Mode: 'program' | 'personal'
   const [activeTab, setActiveTab] = useState('program');
+
+  // Candidate Selection State (3 Options)
+  const [candidates, setCandidates] = useState([]);
+  const [selectedCandidateIdx, setSelectedCandidateIdx] = useState(0);
+  const [candidateDayIdx, setCandidateDayIdx] = useState(0);
+  const [showCandidateModal, setShowCandidateModal] = useState(false);
+  const [selectingCandidate, setSelectingCandidate] = useState(false);
 
   // Personal Workout Builder State
   const [personalWorkout, setPersonalWorkout] = useState({
@@ -95,15 +110,25 @@ const Workout = () => {
     setGenerating(true);
     setError('');
     setSuccessMessage('');
-    toast.info('Designing tailored workout program...');
+    toast.info('Generating tailored workout candidates...');
 
     try {
-      const res = await generateWorkoutProgram(user._id);
-      if (res && res.program) {
-        setProgram(res.program);
-        setSelectedDayIndex(0);
-        setSuccessMessage('Your personalized workout routine has been generated.');
-        toast.success('Workout routine generated successfully.');
+      const res = await getWorkoutCandidates(user._id, Date.now());
+      if (res && res.candidates && res.candidates.length > 0) {
+        setCandidates(res.candidates);
+        setSelectedCandidateIdx(0);
+        setCandidateDayIdx(0);
+        setShowCandidateModal(true);
+        toast.success('Generated 3 candidate routines. Choose your preferred focus.');
+      } else {
+        // Fallback to direct generation if needed
+        const genRes = await generateWorkoutProgram(user._id);
+        if (genRes && genRes.program) {
+          setProgram(genRes.program);
+          setSelectedDayIndex(0);
+          setSuccessMessage('Your workout routine has been generated.');
+          toast.success('Workout routine activated successfully.');
+        }
       }
     } catch (err) {
       console.error('Failed to generate program:', err);
@@ -112,6 +137,30 @@ const Workout = () => {
       toast.error(errMsg);
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleConfirmSelectedCandidate = async () => {
+    if (!user || !candidates[selectedCandidateIdx]) return;
+
+    const chosenOption = candidates[selectedCandidateIdx];
+    setSelectingCandidate(true);
+
+    try {
+      const res = await selectWorkoutCandidate(user._id, chosenOption.program);
+      if (res && res.program) {
+        setProgram(res.program);
+        setSelectedDayIndex(0);
+        setShowCandidateModal(false);
+        const succMsg = `"${res.program.name}" is now your active workout program.`;
+        setSuccessMessage(succMsg);
+        toast.success(succMsg);
+      }
+    } catch (err) {
+      console.error('Failed to select workout program:', err);
+      toast.error('Failed to activate chosen workout program: ' + err.message);
+    } finally {
+      setSelectingCandidate(false);
     }
   };
 
@@ -862,6 +911,123 @@ const Workout = () => {
               >
                 Start This Workout
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Candidate Workout Options Modal */}
+      {showCandidateModal && candidates.length > 0 && (
+        <div className="candidate-modal-overlay" onClick={() => setShowCandidateModal(false)}>
+          <div className="candidate-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="candidate-modal-header">
+              <div>
+                <h2>Choose Your Training Program</h2>
+                <p>Arc generated 3 distinct candidate options based on your goals, equipment, and health constraints. Compare and select your active routine.</p>
+              </div>
+              <button className="close-btn" onClick={() => setShowCandidateModal(false)}>✕</button>
+            </div>
+
+            {/* 3 Candidate Selector Tabs */}
+            <div className="candidate-tabs-bar">
+              {candidates.map((cand, cIdx) => (
+                <button
+                  key={cand.optionId || cIdx}
+                  type="button"
+                  className={`candidate-option-btn ${selectedCandidateIdx === cIdx ? 'active' : ''}`}
+                  onClick={() => {
+                    setSelectedCandidateIdx(cIdx);
+                    setCandidateDayIdx(0);
+                  }}
+                >
+                  <div className="candidate-opt-head">
+                    <span className="candidate-opt-title">{cand.label}</span>
+                    <span className="candidate-opt-badge">{cand.badge}</span>
+                  </div>
+                  <p className="candidate-opt-desc">{cand.description}</p>
+                </button>
+              ))}
+            </div>
+
+            {/* Preview of the Selected Candidate */}
+            {candidates[selectedCandidateIdx] && (
+              <div className="candidate-preview-body">
+                <div className="candidate-meta-banner">
+                  <div>
+                    <span className="candidate-meta-title">{candidates[selectedCandidateIdx].program.name}</span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginLeft: '0.5rem' }}>
+                      ({candidates[selectedCandidateIdx].program.daysPerWeek} Days/Week • {candidates[selectedCandidateIdx].program.goal})
+                    </span>
+                  </div>
+
+                  {/* Day Navigation within candidate */}
+                  <div className="candidate-days-chips">
+                    {candidates[selectedCandidateIdx].program.days?.map((d, dIdx) => (
+                      <button
+                        key={dIdx}
+                        type="button"
+                        className={`candidate-day-chip ${candidateDayIdx === dIdx ? 'active' : ''}`}
+                        onClick={() => setCandidateDayIdx(dIdx)}
+                      >
+                        Day {d.dayNumber || (dIdx + 1)}: {d.name.split('—')[1] || d.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Day Exercise List */}
+                {candidates[selectedCandidateIdx].program.days?.[candidateDayIdx] && (
+                  <div className="candidate-exercises-grid">
+                    {candidates[selectedCandidateIdx].program.days[candidateDayIdx].exercises.map((ex, eIdx) => (
+                      <div key={eIdx} className="candidate-exercise-card">
+                        <div className="candidate-ex-name">
+                          {eIdx + 1}. {ex.name}
+                        </div>
+                        <div className="candidate-ex-specs">
+                          <span>Sets: <strong>{ex.sets}</strong></span>
+                          <span>Reps: <strong>{ex.targetReps}</strong></span>
+                          <span>Rest: <strong>{ex.restSeconds}s</strong></span>
+                        </div>
+                        {ex.notes && (
+                          <div className="candidate-ex-notes">
+                            {ex.notes}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="candidate-modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handleGenerateProgram}
+                disabled={generating || selectingCandidate}
+              >
+                {generating ? 'Regenerating...' : '🔄 Regenerate Different Options'}
+              </button>
+
+              <div style={{ display: 'flex', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setShowCandidateModal(false)}
+                  disabled={selectingCandidate}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleConfirmSelectedCandidate}
+                  disabled={selectingCandidate}
+                >
+                  {selectingCandidate ? 'Activating Program...' : '✓ Select & Activate This Workout'}
+                </button>
+              </div>
             </div>
           </div>
         </div>
