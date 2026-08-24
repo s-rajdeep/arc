@@ -9,7 +9,7 @@ const { getUserDataSnapshot } = require('./dataQueryService');
  */
 
 /**
- * Formats conversation history window
+ * Formats conversation history window and strips invalid / duplicate entries
  */
 function formatConversationHistory(history, maxTurns = 8) {
   if (!Array.isArray(history) || history.length === 0) {
@@ -17,12 +17,20 @@ function formatConversationHistory(history, maxTurns = 8) {
   }
 
   return history
-    .filter(msg => msg && (msg.role === 'user' || msg.role === 'assistant') && typeof msg.content === 'string' && msg.content.trim().length > 0)
+    .filter(msg => {
+      if (!msg) return false;
+      const text = typeof msg.content === 'string' ? msg.content : typeof msg.text === 'string' ? msg.text : '';
+      return text.trim().length > 0;
+    })
     .slice(-maxTurns)
-    .map(msg => ({
-      role: msg.role,
-      content: msg.content.trim()
-    }));
+    .map(msg => {
+      const text = typeof msg.content === 'string' ? msg.content : typeof msg.text === 'string' ? msg.text : '';
+      const role = (msg.role === 'assistant' || msg.role === 'model') ? 'assistant' : 'user';
+      return {
+        role,
+        content: text.trim()
+      };
+    });
 }
 
 /**

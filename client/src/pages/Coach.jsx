@@ -137,12 +137,16 @@ const Coach = () => {
     }
 
     try {
-      const historyPayload = updatedMessages
-        .filter(m => m.id !== 'welcome-generic' && m.id !== 'welcome-fallback')
-        .slice(-8)
+      // Build history payload only from real past conversation turns (excluding welcome greetings and the new message)
+      const previousTurns = messages.filter(
+        m => !m.id?.startsWith('welcome-') && m.text && m.text.trim().length > 0
+      );
+
+      const historyPayload = previousTurns
+        .slice(-10)
         .map(m => ({
           role: m.role,
-          content: m.text
+          content: m.text.trim()
         }));
 
       let replyData;

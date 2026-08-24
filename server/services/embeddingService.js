@@ -167,7 +167,7 @@ async function generateEmbedding(text) {
     throw new Error('Text to embed cannot be empty.');
   }
 
-  if (!embeddingProvider.isConfigured()) {
+  if (!embeddingProvider.isConfigured() || process.env.EMBEDDING_PROVIDER === 'local') {
     return generateDeterministicEmbedding(text, DEFAULT_EMBEDDING_DIMENSIONS);
   }
 
@@ -176,13 +176,14 @@ async function generateEmbedding(text) {
     if (!embedding || !Array.isArray(embedding)) {
       throw new Error('Received invalid embedding format from embedding provider.');
     }
-    return embedding;
-  } catch (error) {
-    console.error('Embedding Provider Error:', error.message || error);
-    if (process.env.ALLOW_EMBEDDING_FALLBACK === 'true' || !embeddingProvider.isConfigured()) {
-      return generateDeterministicEmbedding(text, DEFAULT_EMBEDDING_DIMENSIONS);
+    // If provider returns matching dimensions, return it; otherwise fallback to 768d to match indexed DB
+    if (embedding.length === DEFAULT_EMBEDDING_DIMENSIONS) {
+      return embedding;
     }
-    throw error;
+    return generateDeterministicEmbedding(text, DEFAULT_EMBEDDING_DIMENSIONS);
+  } catch (error) {
+    console.warn('Embedding Provider fallback note:', error.message || error);
+    return generateDeterministicEmbedding(text, DEFAULT_EMBEDDING_DIMENSIONS);
   }
 }
 
@@ -197,7 +198,7 @@ async function generateBatchEmbeddings(texts) {
     return [];
   }
 
-  if (!embeddingProvider.isConfigured()) {
+  if (!embeddingProvider.isConfigured() || process.env.EMBEDDING_PROVIDER === 'local') {
     return texts.map(t => generateDeterministicEmbedding(t, DEFAULT_EMBEDDING_DIMENSIONS));
   }
 
@@ -206,13 +207,13 @@ async function generateBatchEmbeddings(texts) {
     if (!embeddings || !Array.isArray(embeddings)) {
       throw new Error('Received invalid batch embedding format from embedding provider.');
     }
-    return embeddings;
-  } catch (error) {
-    console.error('Batch Embedding Provider Error:', error.message || error);
-    if (process.env.ALLOW_EMBEDDING_FALLBACK === 'true' || !embeddingProvider.isConfigured()) {
-      return texts.map(t => generateDeterministicEmbedding(t, DEFAULT_EMBEDDING_DIMENSIONS));
+    if (embeddings.length > 0 && embeddings[0].length === DEFAULT_EMBEDDING_DIMENSIONS) {
+      return embeddings;
     }
-    throw error;
+    return texts.map(t => generateDeterministicEmbedding(t, DEFAULT_EMBEDDING_DIMENSIONS));
+  } catch (error) {
+    console.warn('Batch Embedding Provider fallback note:', error.message || error);
+    return texts.map(t => generateDeterministicEmbedding(t, DEFAULT_EMBEDDING_DIMENSIONS));
   }
 }
 

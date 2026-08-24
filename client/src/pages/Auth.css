@@ -94,6 +94,43 @@
   border-color: var(--text-primary);
 }
 
+.password-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.password-input-wrapper .auth-input {
+  width: 100%;
+}
+
+.show-password-toggle {
+  display: flex;
+  align-items: center;
+  margin-top: 0.35rem;
+}
+
+.show-password-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.show-password-label input[type="checkbox"] {
+  cursor: pointer;
+  accent-color: var(--color-primary, #00f0ff);
+  width: 15px;
+  height: 15px;
+}
+
+.show-password-label:hover {
+  color: var(--text-primary);
+}
+
 .auth-metrics-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

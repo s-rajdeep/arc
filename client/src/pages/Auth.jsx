@@ -28,6 +28,7 @@ export default function Auth() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
     // If user is already authenticated, redirect to dashboard
@@ -156,17 +157,30 @@ export default function Auth() {
 
               <div className="form-group">
                 <label htmlFor="login-password">Password</label>
-                <input
-                  id="login-password"
-                  type="password"
-                  name="password"
-                  required
-                  autoComplete="current-password"
-                  placeholder="••••••••"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="auth-input"
-                />
+                <div className="password-input-wrapper">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="auth-input"
+                  />
+                </div>
+                <div className="show-password-toggle">
+                  <label htmlFor="login-show-password" className="show-password-label">
+                    <input
+                      id="login-show-password"
+                      type="checkbox"
+                      checked={showPassword}
+                      onChange={(e) => setShowPassword(e.target.checked)}
+                    />
+                    <span>Show password</span>
+                  </label>
+                </div>
               </div>
             </>
           ) : (

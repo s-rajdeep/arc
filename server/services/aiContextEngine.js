@@ -46,11 +46,39 @@ exports.assembleAIContext = async ({ userId, message, isDataQuery = false }) => 
       healthSafetyContext = buildSafetyPromptInstructions(user.healthConstraints);
     }
 
-    // 3. Active Routine
-    const activeRoutine = await Routine.findOne({ userId, isActive: true });
+    // 3. Active Routine / Workout Program
+    let activeRoutine = await Routine.findOne({ userId, isActive: true });
+    let activeProgram = null;
+    if (!activeRoutine) {
+      const WorkoutProgram = require('../models/WorkoutProgram');
+      activeProgram = await WorkoutProgram.findOne({ userId, isActive: true });
+    }
+
+    const WorkoutSession = require('../models/WorkoutSession');
+    const lastSession = await WorkoutSession.findOne({ userId }).sort({ date: -1 });
+
     if (activeRoutine) {
-      const dayNames = (activeRoutine.days || []).map(d => `${d.name} (${d.exercises?.length || 0} exercises)`).join(', ');
-      routineContext = `=== ACTIVE SAVED ROUTINE ===\n• Split: ${activeRoutine.name} (${activeRoutine.splitType})\n• Scheduled Days: ${dayNames}\n============================`;
+      const daySummaries = (activeRoutine.days || []).map(d => {
+        const exList = (d.exercises || []).map(e => `${e.exerciseName} (${e.sets}x${e.targetReps})`).join(', ');
+        return `  • Day ${d.dayNumber}: ${d.name}${exList ? ` [Exercises: ${exList}]` : ''}`;
+      }).join('\n');
+
+      const lastTrainedInfo = lastSession
+        ? `• Last Logged Workout: "${lastSession.workoutDayName}" on ${new Date(lastSession.date).toISOString().split('T')[0]}`
+        : '• Last Logged Workout: No workouts logged yet.';
+
+      routineContext = `=== ACTIVE SAVED ROUTINE ===\n• Routine Name: ${activeRoutine.name} (${activeRoutine.splitType || 'Custom Split'}, ${activeRoutine.daysPerWeek || (activeRoutine.days ? activeRoutine.days.length : 3)} days/week)\n${lastTrainedInfo}\n• Routine Days & Prescribed Movements:\n${daySummaries}\n============================`;
+    } else if (activeProgram) {
+      const daySummaries = (activeProgram.days || []).map(d => {
+        const exList = (d.exercises || []).map(e => `${e.name} (${e.sets}x${e.targetReps})`).join(', ');
+        return `  • Day ${d.dayNumber}: ${d.name}${exList ? ` [Exercises: ${exList}]` : ''}`;
+      }).join('\n');
+
+      const lastTrainedInfo = lastSession
+        ? `• Last Logged Workout: "${lastSession.workoutDayName}" on ${new Date(lastSession.date).toISOString().split('T')[0]}`
+        : '• Last Logged Workout: No workouts logged yet.';
+
+      routineContext = `=== ACTIVE SAVED ROUTINE ===\n• Program Name: ${activeProgram.name} (Goal: ${activeProgram.goal || 'General Fitness'}, ${activeProgram.daysPerWeek || (activeProgram.days ? activeProgram.days.length : 3)} days/week)\n${lastTrainedInfo}\n• Program Days & Prescribed Movements:\n${daySummaries}\n============================`;
     }
 
     // 4. Relevant Workout Performance History
@@ -115,10 +143,11 @@ You provide intelligent, individualized, science-backed guidance grounded in pee
 
 BEHAVIORAL GUIDELINES:
 1. Always ground advice in the user's actual profile, active routine, and logged workout history.
-2. If the user asks about progress, refer specifically to their actual logged weights and reps.
-3. If health constraints are present, prioritize safety, explain contraindications gently, and never give dangerous advice.
-4. Arc is an AI coach, NOT a medical doctor. Never diagnose illnesses or claim medical clearance.
-5. Provide clear, direct, actionable, and encouraging coaching advice.`
+2. If the user asks "What should I train today?" or asks what workout to do, ALWAYS prioritize and reference their active routine/split (identifying the next day in their cycle based on their last logged session) rather than inventing a generic session from their profile goal.
+3. If the user asks about progress or PRs, refer specifically to their actual logged weights, reps, and verified PRs.
+4. If health constraints or joint sensitivities are present, strictly avoid contraindicated movements, explain reasons gently, and prioritize safety.
+5. Arc is an AI coach, NOT a medical doctor. Never diagnose illnesses or claim medical clearance.
+6. Provide clear, direct, actionable, and encouraging coaching advice.`
   ];
 
   if (profileContext) promptSections.push(profileContext);

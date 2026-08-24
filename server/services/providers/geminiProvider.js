@@ -44,16 +44,66 @@ function isConfigured() {
 }
 
 /**
- * Maps standard conversation history to Gemini parts format
+ * Maps standard conversation history to Gemini parts format.
+ * Guarantees that:
+ * 1. History strictly begins with a 'user' turn (stripping any leading 'model' messages).
+ * 2. Consecutive turns of the same role are merged so roles alternate (user, model, user, model).
+ * 3. History passed to startChat ends with 'model' (since chat.sendMessage supplies the next 'user' message).
  */
 function mapHistoryToGemini(history = []) {
-  if (!Array.isArray(history)) return [];
-  return history
-    .filter(msg => msg && msg.content && typeof msg.content === 'string')
-    .map(msg => ({
-      role: msg.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: msg.content.trim() }]
-    }));
+  if (!Array.isArray(history) || history.length === 0) return [];
+
+  // Step 1: Normalize into flat array of { role: 'user' | 'model', text: string }
+  const normalized = [];
+  for (const item of history) {
+    if (!item) continue;
+    const role = (item.role === 'assistant' || item.role === 'model') ? 'model' : 'user';
+    let text = '';
+    if (typeof item.content === 'string') {
+      text = item.content.trim();
+    } else if (typeof item.text === 'string') {
+      text = item.text.trim();
+    } else if (Array.isArray(item.parts)) {
+      text = item.parts
+        .map(p => (typeof p === 'string' ? p : (p && p.text ? p.text : '')))
+        .join(' ')
+        .trim();
+    }
+    if (text) {
+      normalized.push({ role, text });
+    }
+  }
+
+  // Step 2: Gemini history MUST start with role 'user'. Drop any leading 'model' messages.
+  while (normalized.length > 0 && normalized[0].role !== 'user') {
+    normalized.shift();
+  }
+
+  if (normalized.length === 0) return [];
+
+  // Step 3: Strictly alternate roles. If consecutive messages have the same role, combine them.
+  const alternating = [];
+  for (const msg of normalized) {
+    if (alternating.length === 0) {
+      alternating.push({ role: msg.role, parts: [{ text: msg.text }] });
+    } else {
+      const prev = alternating[alternating.length - 1];
+      if (prev.role === msg.role) {
+        prev.parts[0].text += '\n\n' + msg.text;
+      } else {
+        alternating.push({ role: msg.role, parts: [{ text: msg.text }] });
+      }
+    }
+  }
+
+  // Step 4: For chat.sendMessage(newMessage), the history MUST end with role 'model'
+  // so that the new message sent via sendMessage is the next 'user' turn.
+  // If the last item is 'user', remove it to preserve valid alternation with sendMessage.
+  while (alternating.length > 0 && alternating[alternating.length - 1].role === 'user') {
+    alternating.pop();
+  }
+
+  return alternating;
 }
 
 /**
@@ -78,7 +128,7 @@ async function generateChatCompletion({ systemPrompt, message, history = [], tem
     throw new Error('GEMINI_API_KEY is not configured or is a placeholder in server environment variables.');
   }
 
-  const modelName = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const modelName = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
   
   try {
     const model = client.getGenerativeModel({
@@ -119,7 +169,7 @@ async function generateStructuredJSON({ systemPrompt, prompt, temperature = 0.4,
     throw new Error('GEMINI_API_KEY is not configured or is a placeholder in server environment variables.');
   }
 
-  const modelName = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const modelName = process.env.GEMINI_MODEL || 'gemini-3.6-flash';
 
   try {
     const model = client.getGenerativeModel({
