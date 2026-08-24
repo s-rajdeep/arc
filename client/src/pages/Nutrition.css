@@ -767,7 +767,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-.cat-chip {
+.food-cat-chips .cat-chip {
   padding: 3px 10px;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
@@ -779,11 +779,11 @@
   white-space: nowrap;
   transition: all var(--transition-fast);
 }
-.cat-chip:hover {
+.food-cat-chips .cat-chip:hover {
   color: var(--text-primary);
   border-color: var(--text-muted);
 }
-.cat-chip.active {
+.food-cat-chips .cat-chip.active {
   background: var(--text-primary);
   color: var(--bg-primary);
   border-color: var(--text-primary);

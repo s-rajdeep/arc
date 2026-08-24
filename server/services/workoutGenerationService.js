@@ -3,7 +3,7 @@ const User = require('../models/User');
 const WorkoutProgram = require('../models/WorkoutProgram');
 const Routine = require('../models/Routine');
 const retrievalService = require('./retrievalService');
-const { filterWorkoutCandidate } = require('./safetyConstraintEngine');
+const { filterWorkoutCandidate, buildSafetyPromptInstructions } = require('./safetyConstraintEngine');
 
 /**
  * Workout Generation Service
@@ -198,18 +198,106 @@ function buildSession({ type, dayNumber, bias = 'balanced', variation = 0, equip
   };
 }
 
-/**
- * Build a complete candidate program tailored to user parameters and bias
- */
-function buildCandidateProgram({ user, bias = 'balanced', variation = 0 }) {
-  const daysPerWeek = user.daysPerWeek || 3;
-  const goal = user.goal || 'General Fitness';
-  const experience = user.experience || 'Beginner';
-  const equipment = Array.isArray(user.equipment) ? user.equipment : ['Full Gym'];
+function detectSessionType(dayName = '', targetMuscleGroups = []) {
+  const combined = `${dayName} ${targetMuscleGroups.join(' ')}`.toLowerCase();
+  if (/push/i.test(combined) || (/chest/i.test(combined) && /tricep/i.test(combined))) return 'Push';
+  if (/pull/i.test(combined) || (/back/i.test(combined) && /bicep/i.test(combined))) return 'Pull';
+  if (/leg|quad|hamstring|glute|calf/i.test(combined) && !/upper/i.test(combined)) return 'Legs';
+  if (/upper/i.test(combined)) return 'Upper';
+  if (/lower/i.test(combined)) return 'Lower';
+  if (/chest/i.test(combined)) return 'Push';
+  if (/back/i.test(combined)) return 'Pull';
+  if (/shoulder|arm/i.test(combined)) return 'Upper';
+  return 'Full Body';
+}
 
-  let programName = '';
+/**
+ * Resolves authoritative context for workout generation: ACTIVE ROUTINE > PROFILE
+ * 
+ * 1. If active routine exists:
+ *    - Preserves split type, number of days, day structure, and routine name.
+ *    - Falls back to profile only for missing fields (e.g. goal, equipment, healthConstraints).
+ * 2. If NO active routine exists:
+ *    - Uses user Profile settings as generation context.
+ */
+async function getWorkoutGenerationContext(userId) {
+  if (!userId) {
+    throw new Error('User ID is required to get workout generation context.');
+  }
+
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new Error('User profile not found in database.');
+  }
+
+  // 1. Look for active routine (check user.activeRoutineId first, then Routine.findOne)
+  let activeRoutine = null;
+  if (user.activeRoutineId) {
+    activeRoutine = await Routine.findById(user.activeRoutineId);
+    if (activeRoutine && activeRoutine.isActive === false) {
+      activeRoutine = null;
+    }
+  }
+
+  if (!activeRoutine) {
+    activeRoutine = await Routine.findOne({ userId: user._id, isActive: true });
+  }
+
+  // 2. ACTIVE ROUTINE TAKES AUTHORITATIVE PRECEDENCE
+  if (activeRoutine && Array.isArray(activeRoutine.days) && activeRoutine.days.length > 0) {
+    const cleanDays = activeRoutine.days.map((d, idx) => ({
+      dayNumber: d.dayNumber || (idx + 1),
+      name: d.name || `Day ${idx + 1}`,
+      targetMuscleGroups: Array.isArray(d.targetMuscleGroups) ? d.targetMuscleGroups : [],
+      exercises: Array.isArray(d.exercises) ? d.exercises : []
+    }));
+
+    return {
+      source: 'ACTIVE_ROUTINE',
+      activeRoutineId: activeRoutine._id,
+      routineName: activeRoutine.name,
+      splitType: activeRoutine.splitType || 'Custom Split',
+      daysPerWeek: activeRoutine.daysPerWeek || cleanDays.length,
+      days: cleanDays,
+      goal: user.goal || 'General Fitness',
+      experience: user.experience || 'Beginner',
+      equipment: (Array.isArray(user.equipment) && user.equipment.length > 0) ? user.equipment : ['Full Gym'],
+      healthConstraints: user.healthConstraints || null,
+      user
+    };
+  }
+
+  // 3. FALLBACK TO PROFILE PREFERENCES
+  const daysPerWeek = user.daysPerWeek || 3;
+  let splitType = 'Full Body';
+  if (daysPerWeek === 3) splitType = 'Push / Pull / Legs';
+  else if (daysPerWeek === 4) splitType = 'Upper / Lower';
+  else if (daysPerWeek === 5) splitType = 'Upper / Lower + PPL';
+  else if (daysPerWeek >= 6) splitType = 'Push / Pull / Legs 2X';
+
+  return {
+    source: 'PROFILE',
+    activeRoutineId: null,
+    routineName: `${daysPerWeek}-Day ${splitType}`,
+    splitType,
+    daysPerWeek,
+    days: [],
+    goal: user.goal || 'General Fitness',
+    experience: user.experience || 'Beginner',
+    equipment: (Array.isArray(user.equipment) && user.equipment.length > 0) ? user.equipment : ['Full Gym'],
+    healthConstraints: user.healthConstraints || null,
+    user
+  };
+}
+
+/**
+ * Build a complete candidate program tailored to resolved context and bias
+ */
+function buildCandidateProgramFromContext(context, bias = 'balanced', variation = 0) {
+  const { source, routineName, splitType, daysPerWeek, days: routineDays, goal, experience, equipment, healthConstraints } = context;
+
+  const biasTitle = bias === 'strength' ? 'Strength-Biased' : bias === 'hypertrophy' ? 'Hypertrophy-Biased' : 'Balanced';
   let biasDescription = '';
-  let days = [];
 
   if (bias === 'strength') {
     biasDescription = 'Strength-Biased (Heavy compound intensity, lower rep ranges, longer rest periods)';
@@ -219,71 +307,97 @@ function buildCandidateProgram({ user, bias = 'balanced', variation = 0 }) {
     biasDescription = 'Balanced (Optimal blend of progressive compound overload and hypertrophy accessories)';
   }
 
-  if (daysPerWeek === 3) {
-    if (experience === 'Beginner' && bias === 'balanced') {
-      programName = `3-Day Full Body ${bias === 'strength' ? 'Strength' : 'Foundation'} Routine`;
-      days = [
-        buildSession({ type: 'Full Body', dayNumber: 1, bias, variation, equipment }),
-        buildSession({ type: 'Full Body', dayNumber: 2, bias, variation: variation + 2, equipment }),
-        buildSession({ type: 'Full Body', dayNumber: 3, bias, variation: variation + 4, equipment })
+  let programName = '';
+  let generatedDays = [];
+
+  if (source === 'ACTIVE_ROUTINE' && routineDays && routineDays.length > 0) {
+    programName = `${routineName} — ${biasTitle}`;
+
+    generatedDays = routineDays.map((d, dIdx) => {
+      const detectedType = detectSessionType(d.name, d.targetMuscleGroups);
+      const session = buildSession({
+        type: detectedType,
+        dayNumber: d.dayNumber || (dIdx + 1),
+        bias,
+        variation: variation + (dIdx * 2),
+        equipment
+      });
+
+      // Preserve original day name if descriptive
+      return {
+        ...session,
+        name: d.name || session.name,
+        targetMuscleGroups: d.targetMuscleGroups && d.targetMuscleGroups.length > 0 ? d.targetMuscleGroups : session.targetMuscleGroups
+      };
+    });
+  } else {
+    // Generated from Profile
+    if (daysPerWeek === 3) {
+      if (experience === 'Beginner' && bias === 'balanced') {
+        programName = `3-Day Full Body ${biasTitle} Routine`;
+        generatedDays = [
+          buildSession({ type: 'Full Body', dayNumber: 1, bias, variation, equipment }),
+          buildSession({ type: 'Full Body', dayNumber: 2, bias, variation: variation + 2, equipment }),
+          buildSession({ type: 'Full Body', dayNumber: 3, bias, variation: variation + 4, equipment })
+        ];
+      } else {
+        programName = `3-Day Push / Pull / Legs (${biasTitle})`;
+        generatedDays = [
+          buildSession({ type: 'Push', dayNumber: 1, bias, variation, equipment }),
+          buildSession({ type: 'Pull', dayNumber: 2, bias, variation, equipment }),
+          buildSession({ type: 'Legs', dayNumber: 3, bias, variation, equipment })
+        ];
+      }
+    } else if (daysPerWeek === 4) {
+      programName = `4-Day Upper / Lower (${biasTitle})`;
+      generatedDays = [
+        buildSession({ type: 'Upper', dayNumber: 1, bias, variation, equipment }),
+        buildSession({ type: 'Lower', dayNumber: 2, bias, variation, equipment }),
+        buildSession({ type: 'Upper', dayNumber: 3, bias, variation: variation + 3, equipment }),
+        buildSession({ type: 'Lower', dayNumber: 4, bias, variation: variation + 3, equipment })
       ];
-    } else {
-      programName = `3-Day Push / Pull / Legs (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
-      days = [
+    } else if (daysPerWeek === 5) {
+      programName = `5-Day Upper / Lower + PPL (${biasTitle})`;
+      generatedDays = [
+        buildSession({ type: 'Upper', dayNumber: 1, bias, variation, equipment }),
+        buildSession({ type: 'Lower', dayNumber: 2, bias, variation, equipment }),
+        buildSession({ type: 'Push', dayNumber: 3, bias, variation: variation + 1, equipment }),
+        buildSession({ type: 'Pull', dayNumber: 4, bias, variation: variation + 1, equipment }),
+        buildSession({ type: 'Legs', dayNumber: 5, bias, variation: variation + 1, equipment })
+      ];
+    } else if (daysPerWeek >= 6) {
+      programName = `6-Day Push / Pull / Legs 2X (${biasTitle})`;
+      generatedDays = [
         buildSession({ type: 'Push', dayNumber: 1, bias, variation, equipment }),
         buildSession({ type: 'Pull', dayNumber: 2, bias, variation, equipment }),
-        buildSession({ type: 'Legs', dayNumber: 3, bias, variation, equipment })
+        buildSession({ type: 'Legs', dayNumber: 3, bias, variation, equipment }),
+        buildSession({ type: 'Push', dayNumber: 4, bias, variation: variation + 2, equipment }),
+        buildSession({ type: 'Pull', dayNumber: 5, bias, variation: variation + 2, equipment }),
+        buildSession({ type: 'Legs', dayNumber: 6, bias, variation: variation + 2, equipment })
       ];
-    }
-  } else if (daysPerWeek === 4) {
-    programName = `4-Day Upper / Lower (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
-    days = [
-      buildSession({ type: 'Upper', dayNumber: 1, bias, variation, equipment }),
-      buildSession({ type: 'Lower', dayNumber: 2, bias, variation, equipment }),
-      buildSession({ type: 'Upper', dayNumber: 3, bias, variation: variation + 3, equipment }),
-      buildSession({ type: 'Lower', dayNumber: 4, bias, variation: variation + 3, equipment })
-    ];
-  } else if (daysPerWeek === 5) {
-    programName = `5-Day Upper / Lower + PPL (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
-    days = [
-      buildSession({ type: 'Upper', dayNumber: 1, bias, variation, equipment }),
-      buildSession({ type: 'Lower', dayNumber: 2, bias, variation, equipment }),
-      buildSession({ type: 'Push', dayNumber: 3, bias, variation: variation + 1, equipment }),
-      buildSession({ type: 'Pull', dayNumber: 4, bias, variation: variation + 1, equipment }),
-      buildSession({ type: 'Legs', dayNumber: 5, bias, variation: variation + 1, equipment })
-    ];
-  } else if (daysPerWeek >= 6) {
-    programName = `6-Day Push / Pull / Legs 2X (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
-    days = [
-      buildSession({ type: 'Push', dayNumber: 1, bias, variation, equipment }),
-      buildSession({ type: 'Pull', dayNumber: 2, bias, variation, equipment }),
-      buildSession({ type: 'Legs', dayNumber: 3, bias, variation, equipment }),
-      buildSession({ type: 'Push', dayNumber: 4, bias, variation: variation + 2, equipment }),
-      buildSession({ type: 'Pull', dayNumber: 5, bias, variation: variation + 2, equipment }),
-      buildSession({ type: 'Legs', dayNumber: 6, bias, variation: variation + 2, equipment })
-    ];
-  } else {
-    // 1-2 Days
-    programName = `${daysPerWeek}-Day Total Body (${bias.charAt(0).toUpperCase() + bias.slice(1)})`;
-    for (let i = 1; i <= daysPerWeek; i++) {
-      days.push(buildSession({ type: 'Full Body', dayNumber: i, bias, variation: variation + (i * 2), equipment }));
+    } else {
+      // 1-2 Days
+      programName = `${daysPerWeek}-Day Total Body (${biasTitle})`;
+      for (let i = 1; i <= daysPerWeek; i++) {
+        generatedDays.push(buildSession({ type: 'Full Body', dayNumber: i, bias, variation: variation + (i * 2), equipment }));
+      }
     }
   }
 
   const rawProgram = {
     name: programName,
     goal,
-    daysPerWeek,
+    daysPerWeek: generatedDays.length,
     experience,
     equipment,
     bias,
     biasDescription,
-    days
+    days: generatedDays
   };
 
   // Run through safety constraint engine
-  if (user.healthConstraints) {
-    const safetyResult = filterWorkoutCandidate(rawProgram, user.healthConstraints);
+  if (healthConstraints) {
+    const safetyResult = filterWorkoutCandidate(rawProgram, healthConstraints);
     return validateWorkoutProgramData(safetyResult.workout);
   }
 
@@ -291,44 +405,187 @@ function buildCandidateProgram({ user, bias = 'balanced', variation = 0 }) {
 }
 
 /**
- * Generate 3 distinct workout candidate options
+ * Constructs detailed prompt for Gemini structured 3-candidate generation
+ */
+function buildGeminiWorkoutPrompt(context, seed = 0) {
+  const { source, routineName, splitType, daysPerWeek, days: routineDays, goal, experience, equipment, healthConstraints, user } = context;
+
+  const safetyInstructions = buildSafetyPromptInstructions(healthConstraints);
+
+  let structureDescription = '';
+  if (source === 'ACTIVE_ROUTINE' && routineDays && routineDays.length > 0) {
+    const daySummaries = routineDays.map((d, i) => `  - Day ${d.dayNumber || (i + 1)}: "${d.name}" (Target muscle groups: ${d.targetMuscleGroups?.join(', ') || 'General'})`).join('\n');
+    structureDescription = `CRITICAL ARCHITECTURE REQUIREMENT (ACTIVE ROUTINE PRECEDENCE):
+The user has an ACTIVE SAVED ROUTINE named "${routineName}" with split "${splitType}" (${daysPerWeek} days/week).
+You MUST generate all 3 candidate options using EXACTLY these ${daysPerWeek} days and day structure:
+${daySummaries}
+Do NOT change the split type or number of days.`;
+  } else {
+    structureDescription = `WORKOUT STRUCTURE:
+The user has no active routine. Generate a tailored ${daysPerWeek}-day split ("${splitType}") based on their profile.`;
+  }
+
+  const equipmentList = (Array.isArray(equipment) && equipment.length > 0) ? equipment.join(', ') : 'Full Gym';
+  const dietaryPref = user?.diet ? `Dietary Preference: ${user.diet}` : '';
+
+  return `You are Arc's elite Exercise Science AI.
+Generate 3 distinct, high-quality, evidence-grounded workout candidates for the user.
+
+USER PROFILE & CONTEXT:
+- Primary Goal: ${goal}
+- Experience Level: ${experience}
+- Training Frequency: ${daysPerWeek} days/week
+- Available Equipment: ${equipmentList}
+${dietaryPref}
+${structureDescription}
+
+${safetyInstructions ? `HEALTH & SAFETY CONSTRAINTS (STRICT COMPLIANCE REQUIRED):\n${safetyInstructions}` : ''}
+
+GENERATION REQUIREMENTS:
+1. Generate EXACTLY 3 candidate options:
+   - Candidate 1: optionId="balanced", label="Option 1 — Balanced", badge="Recommended", description="Optimal balance of compound progressive overload and hypertrophy accessory volume"
+   - Candidate 2: optionId="strength", label="Option 2 — Strength-Biased", badge="Heavy & Low Reps", description="Heavier compound lifts, lower rep ranges, and longer rest for maximal force production"
+   - Candidate 3: optionId="hypertrophy", label="Option 3 — Hypertrophy-Biased", badge="High Volume", description="Higher volume, targeted muscle isolation, and metabolic pump with shorter rest intervals"
+2. For EVERY workout day:
+   - Include 4 to 6 realistic gym exercises in physiological order:
+     1. Primary Compound Movement
+     2. Secondary Compound Movement
+     3. Secondary / Isolation Movement
+     4. Isolation / Accessory / Core Movement
+   - Specify for each exercise:
+     * "name": clean real gym exercise name (e.g. "Barbell Bench Press", "Lat Pulldown", "Incline Dumbbell Press", "Leg Press", "Cable Lateral Raise")
+     * "sets": integer (3 to 5)
+     * "targetReps": string (e.g. "4-6", "6-8", "8-12", "12-15")
+     * "restSeconds": integer (60 to 180)
+     * "notes": concise coaching/form cue
+3. If health constraints are specified (e.g. lower back, knee, shoulder, wrist, neck, elbow, ankle), STRICTLY avoid contraindicated movements and provide safe substitutes.
+4. Output MUST be strict JSON with root key "candidates" containing exactly 3 candidate objects.
+
+JSON schema:
+{
+  "candidates": [
+    {
+      "optionId": "balanced",
+      "label": "Option 1 — Balanced",
+      "badge": "Recommended",
+      "description": "Optimal balance of compound progressive overload and hypertrophy accessory volume",
+      "program": {
+        "name": "Program Title",
+        "goal": "${goal}",
+        "daysPerWeek": ${daysPerWeek},
+        "bias": "balanced",
+        "biasDescription": "Balanced training focus",
+        "days": [
+          {
+            "dayNumber": 1,
+            "name": "Day 1 Name",
+            "targetMuscleGroups": ["Chest", "Shoulders", "Arms"],
+            "exercises": [
+              {
+                "name": "Exercise Name",
+                "sets": 3,
+                "targetReps": "8-12",
+                "restSeconds": 90,
+                "notes": "Coaching cue"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
+Seed variation: ${seed}`;
+}
+
+/**
+ * Generate 3 distinct workout candidate options based on authoritative context (ACTIVE ROUTINE > PROFILE)
  */
 async function generateWorkoutCandidates(userId, { seed = 0 } = {}) {
   if (!userId) {
     throw new Error('User ID is required to generate workout candidates.');
   }
 
-  const user = await User.findById(userId);
-  if (!user) {
-    throw new Error('User profile not found in database.');
-  }
-
+  const context = await getWorkoutGenerationContext(userId);
   const varOffset = Math.abs(Math.floor(Number(seed) || 0));
 
-  const option1 = buildCandidateProgram({ user, bias: 'balanced', variation: varOffset });
-  const option2 = buildCandidateProgram({ user, bias: 'strength', variation: varOffset + 1 });
-  const option3 = buildCandidateProgram({ user, bias: 'hypertrophy', variation: varOffset + 2 });
+  // If Gemini LLM is configured, attempt AI structured generation
+  if (llmProvider.isConfigured()) {
+    try {
+      const prompt = buildGeminiWorkoutPrompt(context, varOffset);
+      const systemPrompt = `You are Arc, an elite strength and conditioning AI. You output strict JSON containing 3 distinct workout candidate options conforming to exercise science principles, the user's active routine structure, and health constraints.`;
+
+      const aiResponse = await llmProvider.generateStructuredJSON({
+        systemPrompt,
+        prompt,
+        temperature: 0.4,
+        maxTokens: 5000
+      });
+
+      if (aiResponse && Array.isArray(aiResponse.candidates) && aiResponse.candidates.length === 3) {
+        const validatedCandidates = [];
+
+        for (let i = 0; i < aiResponse.candidates.length; i++) {
+          const cand = aiResponse.candidates[i];
+          if (!cand || !cand.program) continue;
+
+          let rawProgram = cand.program;
+          // Apply safety constraint engine filtering
+          if (context.healthConstraints) {
+            const safetyResult = filterWorkoutCandidate(rawProgram, context.healthConstraints);
+            rawProgram = safetyResult.workout;
+          }
+
+          const validatedProgram = validateWorkoutProgramData(rawProgram);
+          const defaultBias = i === 0 ? 'balanced' : i === 1 ? 'strength' : 'hypertrophy';
+          const defaultLabel = i === 0 ? 'Option 1 — Balanced' : i === 1 ? 'Option 2 — Strength-Biased' : 'Option 3 — Hypertrophy-Biased';
+          const defaultBadge = i === 0 ? 'Recommended' : i === 1 ? 'Heavy & Low Reps' : 'High Volume';
+
+          validatedCandidates.push({
+            optionId: cand.optionId || defaultBias,
+            label: cand.label || defaultLabel,
+            badge: cand.badge || defaultBadge,
+            description: cand.description || validatedProgram.biasDescription || `Tailored ${defaultBias} program`,
+            program: validatedProgram
+          });
+        }
+
+        if (validatedCandidates.length === 3) {
+          return validatedCandidates;
+        }
+      }
+    } catch (aiErr) {
+      console.warn('Gemini structured workout generation fallback note:', aiErr.message || aiErr);
+    }
+  }
+
+  // Deterministic evidence-grounded generation fallback
+  const option1 = buildCandidateProgramFromContext(context, 'balanced', varOffset);
+  const option2 = buildCandidateProgramFromContext(context, 'strength', varOffset + 1);
+  const option3 = buildCandidateProgramFromContext(context, 'hypertrophy', varOffset + 2);
+
+  const routineLabel = context.source === 'ACTIVE_ROUTINE' ? `for ${context.routineName}` : '';
 
   return [
     {
       optionId: 'balanced',
       label: 'Option 1 — Balanced',
       badge: 'Recommended',
-      description: 'Optimal balance of compound progressive overload and hypertrophy accessory volume.',
+      description: `Optimal balance of compound progressive overload and hypertrophy accessory volume ${routineLabel}.`.trim(),
       program: option1
     },
     {
       optionId: 'strength',
       label: 'Option 2 — Strength-Biased',
       badge: 'Heavy & Low Reps',
-      description: 'Heavier compound lifts, lower rep ranges, and longer rest for maximal force production.',
+      description: `Heavier compound lifts, lower rep ranges, and longer rest for maximal force production ${routineLabel}.`.trim(),
       program: option2
     },
     {
       optionId: 'hypertrophy',
       label: 'Option 3 — Hypertrophy-Biased',
       badge: 'High Volume',
-      description: 'Higher volume, targeted muscle isolation, and metabolic pump with shorter rest intervals.',
+      description: `Higher volume, targeted muscle isolation, and metabolic pump with shorter rest intervals ${routineLabel}.`.trim(),
       program: option3
     }
   ];
@@ -423,26 +680,24 @@ async function generateWorkoutProgram(userId, { optionIndex = 0, seed = Date.now
     throw new Error('User ID is required to generate a workout program.');
   }
 
-  const user = await User.findById(userId);
-  if (!user) {
-    throw new Error('User profile not found in database.');
-  }
-
+  const context = await getWorkoutGenerationContext(userId);
   const candidates = await generateWorkoutCandidates(userId, { seed });
   const selectedCandidate = candidates[optionIndex] || candidates[0];
   const programData = selectedCandidate.program;
 
   // Deactivate previous active programs
-  await WorkoutProgram.updateMany({ userId: user._id, isActive: true }, { isActive: false });
+  await WorkoutProgram.updateMany({ userId: context.user._id, isActive: true }, { isActive: false });
 
   // Save new WorkoutProgram document in MongoDB
   const newProgram = await WorkoutProgram.create({
-    userId: user._id,
+    userId: context.user._id,
     name: programData.name,
-    goal: programData.goal || user.goal,
+    goal: programData.goal || context.goal,
     daysPerWeek: programData.daysPerWeek || (programData.days ? programData.days.length : 3),
-    experience: user.experience || 'Beginner',
-    equipment: user.equipment || [],
+    experience: context.experience || 'Beginner',
+    equipment: context.equipment || [],
+    source: context.source === 'ACTIVE_ROUTINE' ? 'Template' : 'AI',
+    routineId: context.activeRoutineId || null,
     days: programData.days,
     isActive: true
   });
@@ -451,6 +706,7 @@ async function generateWorkoutProgram(userId, { optionIndex = 0, seed = Date.now
 }
 
 module.exports = {
+  getWorkoutGenerationContext,
   generateWorkoutProgram,
   generateWorkoutCandidates,
   validateWorkoutProgramData

@@ -280,7 +280,8 @@ async function runDay4Tests() {
     assert(notFoundRes.status === 404, 'POST /api/ai/chat returns 404 for non-existent user');
 
     // Live or offline chat execution
-    if (!process.env.GEMINI_API_KEY) {
+    const isGeminiReady = require('./services/providers/llmProvider').isConfigured();
+    if (!isGeminiReady) {
       const liveRes = await apiCall('/ai/chat', 'POST', {
         userId: testUser._id.toString(),
         message: 'What is progressive overload and how should I apply it?'

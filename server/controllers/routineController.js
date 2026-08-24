@@ -102,13 +102,25 @@ const SYSTEM_TEMPLATES = [
 ];
 
 /**
- * Seed system templates if empty
+ * Seed system templates — upsert each template by splitType so missing templates are added
  */
 exports.seedTemplatesIfEmpty = async () => {
   try {
-    const count = await Routine.countDocuments({ isTemplate: true });
-    if (count === 0) {
-      await Routine.insertMany(SYSTEM_TEMPLATES);
+    for (const template of SYSTEM_TEMPLATES) {
+      await Routine.findOneAndUpdate(
+        { isTemplate: true, splitType: template.splitType },
+        {
+          $set: {
+            name: template.name,
+            description: template.description,
+            splitType: template.splitType,
+            daysPerWeek: template.daysPerWeek,
+            days: template.days,
+            isTemplate: true
+          }
+        },
+        { upsert: true }
+      );
     }
   } catch (err) {
     console.error('Error seeding routine templates:', err);
@@ -240,9 +252,12 @@ exports.updateRoutine = async (req, res, next) => {
 
     const { name, description, splitType, daysPerWeek, days, isActive } = req.body;
 
-    if (isActive && routine.userId) {
+    if (isActive === true && routine.userId) {
       await Routine.updateMany({ userId: routine.userId }, { isActive: false });
       await User.findByIdAndUpdate(routine.userId, { activeRoutineId: routine._id });
+    } else if (isActive === false && routine.userId) {
+      await User.updateOne({ _id: routine.userId, activeRoutineId: routine._id }, { activeRoutineId: null });
+      await WorkoutProgram.updateMany({ userId: routine.userId, routineId: routine._id }, { isActive: false });
     }
 
     const updated = await Routine.findByIdAndUpdate(
@@ -286,6 +301,13 @@ exports.deleteRoutine = async (req, res, next) => {
 
     if (req.user && routine.userId && routine.userId.toString() !== req.user._id.toString()) {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this routine' });
+    }
+
+    if (routine.userId) {
+      await User.updateOne({ _id: routine.userId, activeRoutineId: routine._id }, { activeRoutineId: null });
+      if (routine.isActive) {
+        await WorkoutProgram.updateMany({ userId: routine.userId, routineId: routine._id }, { isActive: false });
+      }
     }
 
     await Routine.findByIdAndDelete(req.params.id);

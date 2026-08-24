@@ -12,7 +12,20 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 let genAIClient = null;
 
 function getApiKey() {
-  return process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || null;
+  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || null;
+  if (!key) return null;
+  const trimmed = key.trim();
+  if (
+    trimmed === '' ||
+    trimmed === 'YOUR_KEY_HERE' ||
+    trimmed === 'your_gemini_api_key_here' ||
+    trimmed.startsWith('YOUR_') ||
+    trimmed === 'undefined' ||
+    trimmed === 'null'
+  ) {
+    return null;
+  }
+  return trimmed;
 }
 
 function getGeminiClient() {
@@ -44,71 +57,95 @@ function mapHistoryToGemini(history = []) {
 }
 
 /**
+ * Cleans markdown code blocks from a JSON response string
+ */
+function extractJSONString(text) {
+  if (!text || typeof text !== 'string') return '';
+  let cleaned = text.trim();
+  // Remove markdown code fences if model enclosed JSON in ```json ... ```
+  if (cleaned.startsWith('```')) {
+    cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+  }
+  return cleaned.trim();
+}
+
+/**
  * Generates natural language AI coach response
  */
 async function generateChatCompletion({ systemPrompt, message, history = [], temperature = 0.7, maxTokens = 900 }) {
   const client = getGeminiClient();
   if (!client) {
-    throw new Error('GEMINI_API_KEY is not configured in server environment variables.');
+    throw new Error('GEMINI_API_KEY is not configured or is a placeholder in server environment variables.');
   }
 
   const modelName = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
   
-  const model = client.getGenerativeModel({
-    model: modelName,
-    systemInstruction: systemPrompt || 'You are Arc, an evidence-based AI fitness and nutrition coach.',
-    generationConfig: {
-      temperature,
-      maxOutputTokens: maxTokens,
+  try {
+    const model = client.getGenerativeModel({
+      model: modelName,
+      systemInstruction: systemPrompt || 'You are Arc, an evidence-based AI fitness and nutrition coach.',
+      generationConfig: {
+        temperature,
+        maxOutputTokens: maxTokens,
+      }
+    });
+
+    const formattedHistory = mapHistoryToGemini(history);
+    const chat = model.startChat({
+      history: formattedHistory
+    });
+
+    const result = await chat.sendMessage(message);
+    const response = await result.response;
+    const text = response.text();
+
+    if (!text) {
+      throw new Error('No content returned from Gemini model.');
     }
-  });
 
-  const formattedHistory = mapHistoryToGemini(history);
-  const chat = model.startChat({
-    history: formattedHistory
-  });
-
-  const result = await chat.sendMessage(message);
-  const response = await result.response;
-  const text = response.text();
-
-  if (!text) {
-    throw new Error('No content returned from Gemini model.');
+    return text.trim();
+  } catch (error) {
+    console.error('Gemini generateChatCompletion error:', error.message || error);
+    throw error;
   }
-
-  return text.trim();
 }
 
 /**
  * Generates strict JSON response using Gemini JSON Mode
  */
-async function generateStructuredJSON({ systemPrompt, prompt, temperature = 0.4, maxTokens = 1800 }) {
+async function generateStructuredJSON({ systemPrompt, prompt, temperature = 0.4, maxTokens = 4096 }) {
   const client = getGeminiClient();
   if (!client) {
-    throw new Error('GEMINI_API_KEY is not configured in server environment variables.');
+    throw new Error('GEMINI_API_KEY is not configured or is a placeholder in server environment variables.');
   }
 
   const modelName = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
 
-  const model = client.getGenerativeModel({
-    model: modelName,
-    systemInstruction: systemPrompt || 'You are Arc, a precision strength and conditioning programming AI. You output strict JSON only.',
-    generationConfig: {
-      temperature,
-      maxOutputTokens: maxTokens,
-      responseMimeType: 'application/json'
+  try {
+    const model = client.getGenerativeModel({
+      model: modelName,
+      systemInstruction: systemPrompt || 'You are Arc, a precision strength and conditioning programming AI. You output strict JSON only.',
+      generationConfig: {
+        temperature,
+        maxOutputTokens: maxTokens,
+        responseMimeType: 'application/json'
+      }
+    });
+
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    const text = response.text();
+
+    if (!text) {
+      throw new Error('No JSON output returned from Gemini.');
     }
-  });
 
-  const result = await model.generateContent(prompt);
-  const response = await result.response;
-  const text = response.text();
-
-  if (!text) {
-    throw new Error('No JSON output returned from Gemini.');
+    const cleanJson = extractJSONString(text);
+    return JSON.parse(cleanJson);
+  } catch (error) {
+    console.error('Gemini generateStructuredJSON error:', error.message || error);
+    throw error;
   }
-
-  return JSON.parse(text);
 }
 
 /**

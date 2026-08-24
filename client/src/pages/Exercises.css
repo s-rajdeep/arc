@@ -45,6 +45,10 @@
   max-height: 82vh;
 }
 
+.search-bar {
+  flex-shrink: 0;
+}
+
 .search-bar input {
   width: 100%;
   background: var(--bg-input);
@@ -61,24 +65,45 @@
 
 .category-chips-row {
   display: flex;
-  gap: 0.3rem;
+  gap: 0.4rem;
   overflow-x: auto;
-  padding-bottom: 0.25rem;
+  overflow-y: hidden;
+  padding: 2px 2px 6px 2px;
+  flex-shrink: 0;
+  min-height: 40px;
+  align-items: center;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .cat-chip {
-  padding: 3px 9px;
+  padding: 6px 12px;
   background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-color);
   color: var(--text-secondary);
   border-radius: var(--radius-full);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 500;
   white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.2;
+  transition: all var(--transition-fast);
+}
+
+.cat-chip:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+  background: var(--bg-card-hover);
 }
 
 .cat-chip.active {
   background: var(--text-primary);
   color: var(--bg-primary);
+  border-color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -87,6 +112,8 @@
   flex-direction: column;
   gap: 0.35rem;
   overflow-y: auto;
+  flex: 1;
+  min-height: 0;
   padding-right: 2px;
 }
 
